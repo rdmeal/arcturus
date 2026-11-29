@@ -27,3 +27,6 @@ scratchpad/
 
 # Claude Code personal settings
 .claude/settings.local.json
+
+# Antigravity MCP config (local only)
+.agents/mcp_config.json
