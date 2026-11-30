@@ -46,7 +46,7 @@ Services log with pino and trace with OpenTelemetry, both set up by `service-run
 
 11. Never log or annotate request or response bodies, decision requests or actions, game states, secrets, tokens or credentials. pino's `redact` removes `authorization` and cookie headers as a safety net, not as permission to log them.
 12. A player's endpoint URL may be logged, with its query string removed, since the query string may hold a key.
-13. To log an error, pass the error itself as the `err` field and let pino serialise it. Never copy its stack trace into the message.
+13. To log an error, pass the error itself as the `err` field and let the logger serialise it. Only its type, message, stack and code are kept, with its causes' messages and stacks and each validation issue's path and code. Anything else on the error is dropped, because it may hold a row or a body, so log what's worth keeping as a field of its own. Never copy the stack trace into the message, and never put data in an error's message that may not be logged.
 
 ### Spans
 

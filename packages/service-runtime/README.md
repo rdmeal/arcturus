@@ -68,7 +68,7 @@ Adds `fields` (string, number or boolean values) to every later log line of the 
 
 ### `log` and `configureLog(options)`
 
-`log` is the one pino logger every service imports. Until it's configured, it writes JSON at `info` to stdout.
+`log` is the one pino logger every service imports. Until it's configured, it writes JSON at `info` to stdout. An error logged as `err` keeps only the fields in [Observability](../../docs/patterns/observability.md) rule 13, so a row or a body on it is never logged.
 
 `configureLog({ level, format, destination? })` sets its level and format (`json` or `pretty`), and optionally where it writes instead of stdout. `main.ts` calls it with the service's `config.log` before creating anything else.
 
