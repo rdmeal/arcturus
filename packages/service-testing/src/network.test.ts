@@ -21,9 +21,32 @@ const fetchGreeting = async (): Promise<string> => {
 };
 
 describe("network", () => {
-  test("fails an outbound request that no handler matches", async () => {
-    await expect(fetch("http://nowhere.test/thing")).rejects.toThrow(TypeError);
-  });
+  // With `fails`, a test passes because the `network` fixture fails the test as it ends.
+  test(
+    "fails a test whose outbound request no handler matches, even when the code under test catches it",
+    { fails: true },
+    async () => {
+      const [outcome] = await Promise.allSettled([fetch("http://nowhere.test/thing")]);
+
+      expect(outcome.status).toBe("rejected");
+    },
+  );
+
+  test(
+    "fails a test in which a handler throws, even when the code under test takes it as a 500",
+    { fails: true },
+    async ({ network }) => {
+      network.use(
+        http.get(greetingUrl, () => {
+          throw new Error("the request didn't parse");
+        }),
+      );
+
+      const response = await fetch(greetingUrl);
+
+      expect(response.status).toBe(500);
+    },
+  );
 
   test("answers through a default handler", async () => {
     expect(await fetchGreeting()).toBe("hello");

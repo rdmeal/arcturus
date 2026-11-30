@@ -7,10 +7,14 @@ import {
   sql,
 } from "@arcturus/service-runtime";
 import type { Database, TaskDefinition } from "@arcturus/service-runtime";
-import { describe, expect } from "vite-plus/test";
+import { cloneDatabase } from "@arcturus/test-database";
+import { describe, expect, onTestFinished, test as baseTest } from "vite-plus/test";
 import { z } from "zod";
 
 import { createServiceTest } from "./create-service-test.ts";
+import { runQueuedJobs } from "./jobs.ts";
+
+const WARN = 40;
 
 interface Deps {
   db: Database;
@@ -95,12 +99,51 @@ describe("runJobs", () => {
     expect(await response.json()).toStrictEqual({ jobs: [{ attempts: 1 }] });
   });
 
-  test("a domain error doesn't fail the test", async ({ client, runJobs }) => {
+  test("with includeDelayed, runs a job that is waiting to retry", async ({ client, runJobs }) => {
+    await client.queue[":outcome"].$post({ param: { outcome: "fail" } });
+    await runJobs({ allowFailures: true });
+    await runJobs({ allowFailures: true });
+    const waiting = await client.queued.$get();
+    expect(await waiting.json()).toStrictEqual({ jobs: [{ attempts: 1 }] });
+
+    await runJobs({ allowFailures: true, includeDelayed: true });
+
+    const retried = await client.queued.$get();
+    expect(await retried.json()).toStrictEqual({ jobs: [{ attempts: 2 }] });
+  });
+
+  test("a domain error is logged as a warning with its code, doesn't fail the test and doesn't retry", async ({
+    client,
+    runJobs,
+    captureLogs,
+  }) => {
     await client.queue[":outcome"].$post({ param: { outcome: "domain-error" } });
 
     await runJobs();
 
+    expect(captureLogs().filter((record) => record["level"] === WARN)).toMatchObject([
+      { code: "already-done", taskName: "testing.outcome" },
+    ]);
+
     const response = await client.queued.$get();
     expect(await response.json()).toStrictEqual({ jobs: [] });
+  });
+});
+
+describe("runQueuedJobs", () => {
+  baseTest("fails when the worker can't fetch jobs, even with allowFailures", async () => {
+    // A database without graphile-worker's schema.
+    const { connectionString } = await cloneDatabase({
+      prefix: "jobs",
+      onCleanup: onTestFinished,
+    });
+
+    const running = runQueuedJobs(
+      connectionString,
+      { "testing.outcome": () => Promise.resolve() },
+      { allowFailures: true },
+    );
+
+    await expect(running).rejects.toThrow(/The job worker failed.*\n.*graphile_worker/u);
   });
 });

@@ -8,7 +8,7 @@ import { startCapture, testDestination } from "./capture-logs.ts";
 import type { LogRecord } from "./capture-logs.ts";
 import { createTestWorker, runQueuedJobs } from "./jobs.ts";
 import type { RunJobsOptions } from "./jobs.ts";
-import { startNetwork } from "./network.ts";
+import { startNetwork, throwProblems } from "./network.ts";
 import type { AnyHandler } from "./network.ts";
 import { createTestClock } from "./test-clock.ts";
 import {
@@ -43,18 +43,20 @@ export const createServiceTest = <TConfig, TDeps, TApp extends AnyHono>(options:
       // One MSW server per test file, because tests within a file run in order.
       // oxlint-disable-next-line eslint/no-empty-pattern -- Vitest reads a fixture's dependencies from its first parameter, which must be a destructuring pattern.
       .extend("mswServer", { scope: "file", auto: true }, ({}, { onCleanup }) => {
-        const server = startNetwork(options.handlers ?? []);
+        const started = startNetwork(options.handlers ?? []);
         onCleanup(() => {
-          server.close();
+          started.network.close();
         });
-        return server;
+        return started;
       })
-      // Automatic, so every test's outbound calls meet the strict server and start from the defaults.
+      // Automatic, so every test's outbound calls meet the strict server, start from the defaults,
+      // and fail the test if they met a problem.
       .extend("network", { auto: true }, ({ mswServer }, { onCleanup }) => {
         onCleanup(() => {
-          mswServer.resetHandlers();
+          mswServer.network.resetHandlers();
+          throwProblems(mswServer.takeProblems());
         });
-        return mswServer;
+        return mswServer.network;
       })
       .extend("config", () => parsedConfig)
       .extend("clock", () => createTestClock())
