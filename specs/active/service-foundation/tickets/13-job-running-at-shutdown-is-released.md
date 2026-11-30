@@ -20,6 +20,7 @@ Checked in the shared runtime's own tests, against a real worker and database:
 - [ ] A job that finishes within the grace period completes, and doesn't run again.
 - [ ] A job that outlasts the grace period is left queued and unlocked, with its attempt counted, and its next attempt follows the normal backoff.
 - [ ] The job is released, and the database pool closed, before the shutdown time limit.
+- [ ] A signal that arrives after the worker has started and before the server is listening shuts the service down the same way.
 - [ ] A released job is logged once, as a warning, without its payload.
 - [ ] The background-job pattern says that a job can be released while its code is still running, so its work may happen twice, which its idempotent handler must tolerate.
 

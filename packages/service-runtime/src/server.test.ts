@@ -1,11 +1,17 @@
 import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { createServer } from "node:http";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, onTestFinished, test } from "vite-plus/test";
 import { z } from "zod";
 
+import { createServiceApp, startServer } from "./index.ts";
+
 const fixture = fileURLToPath(new URL("../test/fixtures/server.ts", import.meta.url));
+
+const address = z.object({ port: z.number() });
 
 const logLine = z.object({ msg: z.string(), port: z.number().optional() });
 
@@ -165,5 +171,35 @@ describe("startServer", () => {
     const { code } = await exited;
     expect(code).toBe(1);
     expect(messages.slice(-2)).toStrictEqual(["the job worker failed to stop", "onClose ran"]);
+  });
+
+  test("stops the worker, runs onClose and rejects when the port is in use", async () => {
+    const other = createServer();
+    other.listen(0);
+    await once(other, "listening");
+    onTestFinished(() => {
+      other.close();
+    });
+    const { port } = address.parse(other.address());
+    const closed: string[] = [];
+
+    const starting = startServer({
+      app: createServiceApp(),
+      port,
+      worker: {
+        isRunning: () => true,
+        stop: () => {
+          closed.push("worker");
+          return Promise.resolve();
+        },
+      },
+      onClose: () => {
+        closed.push("onClose");
+        return Promise.resolve();
+      },
+    });
+
+    await expect(starting).rejects.toThrow("EADDRINUSE");
+    expect(closed).toStrictEqual(["worker", "onClose"]);
   });
 });

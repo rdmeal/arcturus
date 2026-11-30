@@ -36,7 +36,7 @@ Builds graphile-worker's `TaskList` from task definitions, each running its hand
 
 ### `startWorker({ connectionString, taskList, concurrency? })` and `Worker`
 
-Starts graphile-worker on the service's database, without its own signal handlers, running up to `concurrency` jobs at once (5 by default), and resolves to a `Worker` with `isRunning()` and `stop()`. `isRunning()` turns false when `stop()` is called, or if the worker fails, which is logged at `error`. `stop()` stops taking jobs and resolves once the jobs in progress have finished and the worker's pool has closed. Pass the worker to `startServer`, which stops it.
+Starts graphile-worker on the service's database, without its own signal handlers, running up to `concurrency` jobs at once (5 by default), and resolves to a `Worker` with `isRunning()` and `stop()`. `isRunning()` turns false when `stop()` is called, or if the worker stops by itself, which is logged at `error`. `stop()` stops taking jobs and resolves once the jobs in progress have finished and the worker's pool has closed. Pass the worker to `startServer`, which stops it.
 
 ### `openWorkerPool(connectionString, { max? })`
 
@@ -74,7 +74,7 @@ Adds `fields` (string, number or boolean values) to every later log line of the 
 
 ### `startServer({ app, port, shutdownTimeoutMs?, worker?, onClose? })`
 
-Serves `app` on `port` (`0` picks a free one) and resolves to `{ port, close }` once it's listening. On SIGTERM or SIGINT it stops accepting connections and, at the same time, drains requests in flight and stops `worker`. Then it runs `onClose`, such as closing the database pool, even if the worker failed to stop. It exits with 0 when nothing is left running, or 1 if the worker failed to stop or shutting down takes longer than `shutdownTimeoutMs` (10 seconds by default).
+Serves `app` on `port` (`0` picks a free one) and resolves to `{ port, close }` once it's listening. On SIGTERM or SIGINT it stops accepting connections and, at the same time, drains requests in flight and stops `worker`. Then it runs `onClose`, such as closing the database pool, even if the worker failed to stop. If it can't listen, such as when the port is in use, it stops `worker`, runs `onClose` and rejects. After a signal, it exits with 0 when nothing is left running, or 1 if the worker failed to stop or shutting down takes longer than `shutdownTimeoutMs` (10 seconds by default).
 
 ### `parseSettings(schema, source)`, `logSettings` and `ConfigError`
 

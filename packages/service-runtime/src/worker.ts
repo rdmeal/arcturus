@@ -77,25 +77,32 @@ export const startWorker = async (options: {
   });
   let running = true;
   let finished = false;
+  let stopping: Promise<void> | undefined;
   const watching = (async () => {
+    let err: unknown;
     try {
       await runner.promise;
     } catch (error) {
-      log.error({ err: error }, "the job worker failed");
-    } finally {
-      running = false;
-      finished = true;
+      err = error;
+    }
+    running = false;
+    finished = true;
+    // graphile-worker resolves its promise even when its worker has failed, after logging why.
+    if (stopping === undefined) {
+      log.error({ err }, "the job worker stopped unexpectedly");
     }
   })();
   const stopAndClose = async () => {
-    // A runner that has already finished refuses to stop again.
-    if (!finished) {
-      await runner.stop();
+    try {
+      // A runner that has already finished refuses to stop again.
+      if (!finished) {
+        await runner.stop();
+      }
+    } finally {
+      await watching;
+      await pool.end();
     }
-    await watching;
-    await pool.end();
   };
-  let stopping: Promise<void> | undefined;
   return Object.freeze({
     isRunning: () => running,
     stop: () => {

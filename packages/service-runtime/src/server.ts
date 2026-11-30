@@ -13,7 +13,8 @@ const idleSweepIntervalMs = 20;
  * exits 1 if that outlasts `shutdownTimeoutMs`. `worker` is stopped while the
  * server drains its requests, so its jobs have the whole timeout to finish.
  * `onClose` runs once both have finished, to release what requests and jobs
- * used, such as the database pool.
+ * used, such as the database pool. If the server can't listen, both are closed
+ * the same way, and it rejects.
  */
 export const startServer = (options: {
   app: { fetch: (req: Request) => Response | Promise<Response> };
@@ -73,7 +74,20 @@ export const startServer = (options: {
   };
 
   return new Promise((resolve, reject) => {
+    const fail = async (error: Error) => {
+      try {
+        await stopWorker();
+        await onClose?.();
+      } finally {
+        reject(error);
+      }
+    };
+    const onError = (error: Error) => {
+      void fail(error);
+    };
+    server.once("error", onError);
     server.listen(port, () => {
+      server.off("error", onError);
       const address = server.address();
       if (address === null || typeof address === "string") {
         reject(new Error(`Expected a TCP address, got ${String(address)}`));
