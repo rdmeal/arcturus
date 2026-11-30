@@ -33,7 +33,7 @@ Tests fake other services at the network level with MSW, so the service's real c
 ## Exemplar
 
 - `services/example/src/clients/inbox/inbox.handlers.ts`, `receiveMessageHandler`, `inboxHandlers` and `mockReceiveMessage`: a default answering 204 for any host, the list of defaults, and an override that records each parsed request body.
-- `services/example/src/messaging/deliver-message/deliver-message.test.ts`: the recorder asserted where the call is the behaviour, and overrides answering with problem details from a factory to test a rejecting and a failing neighbour.
+- `services/example/src/messaging/deliver-message/deliver-message.test.ts`: the recorder asserted where the call is the behaviour, and overrides answering with `problemResponse` to test a rejecting and a failing neighbour.
 
 ## Related
 

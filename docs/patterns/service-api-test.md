@@ -78,10 +78,15 @@ A service's behaviour is tested through its own API, in-process, against the rea
 
 21. The typed client gives a response body the type of every answer the route can give, such as a validation error alongside the success shape, and asserting the status with `expect` doesn't narrow it. When a test needs a field from the body, such as a new ID it can't know in advance, assert the status first, then parse the body with a zod schema of just the fields it reads (`z.object({ id: z.string() }).parse(await response.json())`), never a cast. When the whole body is known, compare it with `toStrictEqual` as rule 12 says, with no parsing.
 
+### Parameterised tests
+
+22. When cases differ only in their data, write one test with `test.for`, whose callback takes the case and then the fixtures (`async (status, { client }) => …`), and put the case in its name. Don't use `test.each`, which passes no fixtures. Cases that differ in what they arrange or assert are separate tests: never branch inside a test.
+
 ## Exemplar
 
 - `services/example/src/test/test.ts`: `createServiceTest` with the service's `parseConfig`, test settings, its database name, `createDeps` with the inbox client, `createApp`, `createTaskList` and the inbox's default handlers.
 - `services/example/src/messaging/get-message/get-message.test.ts`: state arranged through the API with `sendMessage` from `src/test/arrange.ts`, the `clock` fixture advanced, and the result asserted through the query.
+- `services/example/src/messaging/deliver-message/deliver-message.test.ts`: cases that differ only in a status, with `test.for`.
 
 ## Related
 

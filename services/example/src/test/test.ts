@@ -2,7 +2,7 @@ import { createTaskList } from "@arcturus/service-runtime";
 import { createServiceTest } from "@arcturus/service-testing";
 
 import { createApp } from "../app.ts";
-import type { AppType } from "../app.ts";
+import type { AppType, TaskDeps } from "../app.ts";
 import { inboxHandlers } from "../clients/inbox/inbox.handlers.ts";
 import { createInboxClient } from "../clients/inbox/inbox.ts";
 import { parseConfig } from "../config.ts";
@@ -25,6 +25,6 @@ export const test = createServiceTest({
     inbox: createInboxClient(config.delivery),
   }),
   createApp: (deps): AppType => createApp(deps),
-  createTaskList: (deps) => createTaskList(tasks, deps),
+  createTaskList: (deps: TaskDeps) => createTaskList(tasks, deps),
   handlers: inboxHandlers,
 });

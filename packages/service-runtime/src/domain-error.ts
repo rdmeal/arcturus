@@ -1,14 +1,15 @@
 /**
  * An expected failure, thrown with a stable kebab-case `code` the client can
- * translate, and a message written for the client. Throw one of the
- * categories, never this class itself (docs/patterns/error-handling.md).
+ * translate, and a message written for the client. A `cause` is only ever
+ * logged. Throw one of the categories, never this class itself
+ * (docs/patterns/error-handling.md).
  */
 // oxlint-disable-next-line max-classes-per-file -- the categories are one small family, read together with their base
 export abstract class DomainError extends Error {
   readonly code: string;
 
-  constructor(code: string, message: string) {
-    super(message);
+  constructor(code: string, message: string, options?: ErrorOptions) {
+    super(message, options);
     this.name = new.target.name;
     this.code = code;
   }

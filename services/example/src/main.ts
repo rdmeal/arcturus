@@ -10,6 +10,7 @@ import {
 } from "@arcturus/service-runtime";
 
 import { createApp } from "./app.ts";
+import type { TaskDeps } from "./app.ts";
 import { createInboxClient } from "./clients/inbox/inbox.ts";
 import { loadConfig } from "./config.ts";
 import { tasks } from "./tasks.ts";
@@ -18,8 +19,12 @@ try {
   const config = loadConfig();
   configureLog(config.log);
   const { db, close } = await createDatabase(config.database);
-  // The tasks use every dependency but the worker that runs them.
-  const taskDeps = { config, db, clock: systemClock, inbox: createInboxClient(config.delivery) };
+  const taskDeps: TaskDeps = {
+    config,
+    db,
+    clock: systemClock,
+    inbox: createInboxClient(config.delivery),
+  };
   const worker = await startWorker({
     connectionString: config.database.connectionString,
     taskList: createTaskList(tasks, taskDeps),

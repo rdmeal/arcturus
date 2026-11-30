@@ -40,10 +40,12 @@ A job is a slice whose entry point is a graphile-worker task instead of a route.
 ### Running
 
 14. A service's worker runs several jobs at once, and no order between jobs is guaranteed. `startWorker`'s `concurrency` option sets how many, for a service that needs something other than the default.
+15. A job gets 25 attempts over about 4 days, graphile-worker's default. Throw a domain error (rule 10) only for a failure that can never succeed, because it ends the job at once. The handler decides that: a client reports what the neighbour answered, and only statuses that mean the request itself is refused, such as 409 and 422, end the job.
+16. After its last attempt, a job is logged as an error, stays in graphile-worker's table and never runs again. If giving up matters to the domain, the slice records that outcome itself. Work with its own deadline checks the deadline in its handler, rather than relying on the number of attempts.
 
 ## Exemplar
 
-- `services/example/src/messaging/deliver-message/`, `deliverMessageTask` and `deliverMessage`: the task defined with its payload schema, and a handler that checks the message's state before calling out, calls out outside any transaction, then writes in its own transaction.
+- `services/example/src/messaging/deliver-message/`, `deliverMessageTask` and `deliverMessage`: the task defined with its payload schema, and a handler that checks the message's state before calling out, calls out outside any transaction, ends the job when the neighbour refuses the request, then writes in its own transaction.
 - `services/example/src/messaging/send-message/handler.ts`, `sendMessage`: `addJob` with the task definition, inside the transaction that inserts the message.
 - `services/example/src/tasks.ts`, `tasks`: the task registry, which `services/example/src/main.ts` turns into the worker's task list.
 

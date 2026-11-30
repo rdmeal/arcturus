@@ -1,4 +1,3 @@
-import { RuleViolationError } from "@arcturus/service-runtime";
 import { z } from "zod";
 
 // The client's own view of the inbox's endpoint, as a client of another
@@ -7,17 +6,21 @@ export const receiveMessageRequest = z.object({ messageId: z.uuid(), body: z.str
 
 export type ReceiveMessageRequest = z.infer<typeof receiveMessageRequest>;
 
-export interface InboxClient {
-  /**
-   * Posts a message to the inbox. A 4xx answer throws a domain error, because
-   * sending the same message again can't succeed. Any other failure throws a
-   * plain error, so the job sending it retries.
-   */
-  readonly receiveMessage: (request: ReceiveMessageRequest) => Promise<void>;
+/** The inbox answered with an error. What that means is for the caller to decide. */
+export class InboxError extends Error {
+  readonly status: number;
+
+  constructor(status: number) {
+    super(`The inbox answered ${status}`);
+    this.name = "InboxError";
+    this.status = status;
+  }
 }
 
-const lowestClientError = 400;
-const lowestServerError = 500;
+export interface InboxClient {
+  /** Posts a message to the inbox, throwing an `InboxError` if it answers with an error. */
+  readonly receiveMessage: (request: ReceiveMessageRequest) => Promise<void>;
+}
 
 // Well below the time a service has to shut down.
 const timeoutMs = 5000;
@@ -32,12 +35,8 @@ export const createInboxClient = (options: { url: string }): InboxClient =>
         signal: AbortSignal.timeout(timeoutMs),
       });
       await response.body?.cancel();
-      if (response.ok) {
-        return;
+      if (!response.ok) {
+        throw new InboxError(response.status);
       }
-      if (response.status >= lowestClientError && response.status < lowestServerError) {
-        throw new RuleViolationError("delivery-rejected", "The inbox rejected the message.");
-      }
-      throw new Error(`The inbox answered ${response.status}`);
     },
   });

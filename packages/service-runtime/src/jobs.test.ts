@@ -206,10 +206,10 @@ describe("createTaskList", () => {
     ]);
   });
 
-  test.each([
-    ["succeeds", () => Promise.resolve()],
-    ["fails", () => Promise.reject(new Error("the count went wrong"))],
-  ])("never logs the payload of a job that %s", async (_outcome, handler) => {
+  test.for([
+    { outcome: "succeeds", handler: () => Promise.resolve() },
+    { outcome: "fails", handler: () => Promise.reject(new Error("the count went wrong")) },
+  ])("never logs the payload of a job that $outcome", async ({ handler }) => {
     const { db, connectionString } = await openJobDatabase();
     const records = captureLog();
     const task = countTask(handler);
