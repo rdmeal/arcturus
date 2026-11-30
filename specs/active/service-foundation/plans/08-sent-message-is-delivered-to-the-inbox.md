@@ -213,3 +213,4 @@ Implements [ticket 08](../tickets/08-sent-message-is-delivered-to-the-inbox.md),
   - **Logs:** an error logged as `err` keeps only its type, message, stack and code, its causes' messages and stacks, and its validation issues' paths and codes. A row or a body on it is never logged.
   - **`deliverMessage`** calls the inbox itself (vertical-slice rule 12), and a helper only translates the error.
   - **Tickets:** 13 gained a signal that arrives before the server is listening, and 14 whether a service whose worker has stopped should end its process.
+- 2026-11-30: A third review changed these, agreed with the maintainer: an `onClose` that fails is logged and the exit code is 1, rather than crashing the process; a domain error answered over HTTP is logged as `err`, so its cause isn't lost; and `createTaskList` throws when two tasks share a name.

@@ -85,7 +85,7 @@ export const errorHandler: ErrorHandler = (error, c) => {
     const status = domainErrorStatus(error);
     if (status !== undefined) {
       // A domain error is a normal response (observability rule 4).
-      log.debug({ code: error.code, status }, "domain error answered");
+      log.debug({ err: error, code: error.code, status }, "domain error answered");
       return problem(c, status, { detail: error.message, code: error.code });
     }
   }

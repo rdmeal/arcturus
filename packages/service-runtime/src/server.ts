@@ -41,6 +41,15 @@ export const startServer = (options: {
     }
   };
 
+  const runOnClose = async () => {
+    try {
+      await onClose?.();
+    } catch (error) {
+      log.error({ err: error }, "onClose failed");
+      process.exitCode = 1;
+    }
+  };
+
   let closing: Promise<void> | undefined;
   const close = () => {
     closing ??= (async () => {
@@ -58,7 +67,7 @@ export const startServer = (options: {
       server.closeIdleConnections();
       await Promise.all([stopped, stopWorker()]);
       clearInterval(sweep);
-      await onClose?.();
+      await runOnClose();
     })();
     return closing;
   };
@@ -75,12 +84,9 @@ export const startServer = (options: {
 
   return new Promise((resolve, reject) => {
     const fail = async (error: Error) => {
-      try {
-        await stopWorker();
-        await onClose?.();
-      } finally {
-        reject(error);
-      }
+      await stopWorker();
+      await runOnClose();
+      reject(error);
     };
     const onError = (error: Error) => {
       void fail(error);

@@ -74,14 +74,21 @@ const runJob = <TDeps>(
     }
   });
 
-/** graphile-worker's task list for `tasks`, each running its handler with `deps`. */
+/**
+ * graphile-worker's task list for `tasks`, each running its handler with `deps`.
+ * Throws if two tasks share a name, because one would silently replace the other.
+ */
 export const createTaskList = <TDeps>(
   tasks: readonly TaskDefinition<NoInfer<TDeps>, never>[],
   deps: TDeps,
-): TaskList =>
-  Object.fromEntries(
-    tasks.map((task) => [
-      task.name,
-      (payload: unknown, helpers: JobHelpers) => runJob(task, deps, payload, helpers),
-    ]),
-  );
+): TaskList => {
+  const taskList: TaskList = {};
+  for (const task of tasks) {
+    if (Object.hasOwn(taskList, task.name)) {
+      throw new Error(`Two tasks are named "${task.name}"`);
+    }
+    taskList[task.name] = (payload: unknown, helpers: JobHelpers) =>
+      runJob(task, deps, payload, helpers);
+  }
+  return taskList;
+};

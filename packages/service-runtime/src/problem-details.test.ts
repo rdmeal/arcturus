@@ -20,6 +20,11 @@ const failingApp = createServiceApp()
   .get("/rule-violation", () => {
     throw new RuleViolationError("too-many-things", "A list holds at most three things.");
   })
+  .get("/caused", () => {
+    throw new ConflictError("thing-refused", "The thing was refused.", {
+      cause: new Error("the neighbour answered 409"),
+    });
+  })
   .get("/bug", () => {
     throw new TypeError('relation "things" does not exist: select secret from things');
   });
@@ -98,6 +103,17 @@ describe("error handling", () => {
       code: "internal-error",
     });
     expect(text).not.toMatch(/things|secret|TypeError|at /u);
+  });
+
+  test("a domain error's cause is logged at debug and never sent", async () => {
+    const records = captureLog();
+
+    const response = await failingApp.request("/caused");
+
+    expect(await response.text()).not.toContain("neighbour");
+    const lines = errorLines(records());
+    expect(lines).toMatchObject([{ level: DEBUG, code: "thing-refused" }]);
+    expect(JSON.stringify(lines)).toContain("the neighbour answered 409");
   });
 
   test("an unexpected error is logged at error with the error as err", async () => {

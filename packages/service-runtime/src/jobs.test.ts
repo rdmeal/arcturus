@@ -103,6 +103,12 @@ describe("addJob", () => {
 });
 
 describe("createTaskList", () => {
+  test("throws when two tasks have the same name", () => {
+    const tasks = [countTask(() => Promise.resolve()), countTask(() => Promise.resolve())];
+
+    expect(() => createTaskList(tasks, {})).toThrow('Two tasks are named "testing.count"');
+  });
+
   test("fails a job whose stored payload doesn't match the task's schema", async () => {
     const { db, connectionString } = await openJobDatabase();
     silenceLog();

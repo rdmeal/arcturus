@@ -32,7 +32,7 @@ Queues a job for `task` on a transaction's connection, through `graphile_worker.
 
 ### `createTaskList(tasks, deps)`, `TaskList` and `workerLogger`
 
-Builds graphile-worker's `TaskList` from task definitions, each running its handler with `deps`. While a job runs, its log lines carry `jobId`, `taskName` and `attempt`. A payload that doesn't match the task's schema fails the job. A `DomainError` from the handler is logged at `warn` with its `code`, and the job completes without retrying; any other error is logged, at `warn` if the job will be retried and `error` on its last attempt, then rethrown, so graphile-worker retries the job with backoff. `workerLogger` is the logger the worker passes to graphile-worker: its lines go to `log`, with its `info` lines and its own line for a failed attempt at `debug`. It keeps only the error from a line's data, so a job's payload is never logged.
+Builds graphile-worker's `TaskList` from task definitions, each running its handler with `deps`. It throws if two tasks share a name. While a job runs, its log lines carry `jobId`, `taskName` and `attempt`. A payload that doesn't match the task's schema fails the job. A `DomainError` from the handler is logged at `warn` with its `code`, and the job completes without retrying; any other error is logged, at `warn` if the job will be retried and `error` on its last attempt, then rethrown, so graphile-worker retries the job with backoff. `workerLogger` is the logger the worker passes to graphile-worker: its lines go to `log`, with its `info` lines and its own line for a failed attempt at `debug`. It keeps only the error from a line's data, so a job's payload is never logged.
 
 ### `startWorker({ connectionString, taskList, concurrency? })` and `Worker`
 
@@ -74,7 +74,7 @@ Adds `fields` (string, number or boolean values) to every later log line of the 
 
 ### `startServer({ app, port, shutdownTimeoutMs?, worker?, onClose? })`
 
-Serves `app` on `port` (`0` picks a free one) and resolves to `{ port, close }` once it's listening. On SIGTERM or SIGINT it stops accepting connections and, at the same time, drains requests in flight and stops `worker`. Then it runs `onClose`, such as closing the database pool, even if the worker failed to stop. If it can't listen, such as when the port is in use, it stops `worker`, runs `onClose` and rejects. After a signal, it exits with 0 when nothing is left running, or 1 if the worker failed to stop or shutting down takes longer than `shutdownTimeoutMs` (10 seconds by default).
+Serves `app` on `port` (`0` picks a free one) and resolves to `{ port, close }` once it's listening. On SIGTERM or SIGINT it stops accepting connections and, at the same time, drains requests in flight and stops `worker`. Then it runs `onClose`, such as closing the database pool, even if the worker failed to stop. A failure of either is logged at `error`. If it can't listen, such as when the port is in use, it stops `worker`, runs `onClose` and rejects. After a signal, it exits with 0 when nothing is left running, or 1 if the worker failed to stop, `onClose` failed or shutting down takes longer than `shutdownTimeoutMs` (10 seconds by default).
 
 ### `parseSettings(schema, source)`, `logSettings` and `ConfigError`
 
