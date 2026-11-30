@@ -29,13 +29,13 @@ A job is a slice whose entry point is a graphile-worker task instead of a route.
 7. The task's only work is to receive the parsed payload and call the handler with `deps`. The handler follows the same rules as any slice's handler.
 8. A handler that makes network calls opens a transaction only around its writes, never around the call (see [Database transactions](./database-transaction.md)).
 9. Handlers are idempotent. A job can run more than once (a retry after a crash, a timeout after the work was done), so it checks state before acting and its writes tolerate repeats (see [Idempotent receivers](./idempotent-receiver.md)).
-10. A `DomainError` thrown by the handler means the input can never succeed: `defineTask` logs it as a warning with its code, and the job completes without retrying. Any other error is rethrown, and graphile-worker retries it with backoff.
+10. A `DomainError` thrown by the handler means the input can never succeed: `createTaskList` logs it as a warning with its code, and the job completes without retrying. Any other error is logged, as a warning if the job will be retried and as an error on its last attempt, then rethrown, and graphile-worker retries the job with backoff.
 
 ### Tracing
 
 11. `addJob` stores the active trace context in a reserved `_trace` payload key, and `defineTask` removes it and runs the handler in a span that continues the trace. No payload schema may define `_trace`, and no handler reads it.
 12. Where queuing a job starts a new unit of work, pass `{ newTrace: true }` to `addJob`, so the job starts a new trace linked to the current one. A new unit of work is a match's start, queued by the tournament runner, or a decision request, queued by a game service. Every other job continues its trace. If a new flow seems to need `newTrace` elsewhere, ask whether it would otherwise join one trace across a whole match or tournament.
-13. `defineTask` adds `jobId`, `taskName` and `attempt` to the observability context. The handler annotates the domain IDs from its payload (see [Observability](./observability.md)).
+13. `createTaskList` adds `jobId`, `taskName` and `attempt` to the observability context. The handler annotates the domain IDs from its payload (see [Observability](./observability.md)).
 
 ## Exemplar
 

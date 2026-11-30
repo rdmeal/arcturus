@@ -32,7 +32,7 @@ Services log with pino and trace with OpenTelemetry, both set up by `service-run
    - `info`: lifecycle, such as startup and shutdown;
    - `debug`: detail for local investigation, off by default.
 4. Don't log a domain error that is answered over HTTP above `debug`. It is a normal response, and the request's span already records its status.
-5. Don't log requests, job attempts, 500s or final job failures yourself. `service-runtime` already logs them at the levels above, and records errors on the active span: requests through the request logging `createServiceApp()` installs, 500s through its error handler, and jobs through `defineTask`. Request logging writes one `info` line per request, with its method, matched route, status and duration.
+5. Don't log requests, job attempts, 500s or final job failures yourself. `service-runtime` already logs them at the levels above, and records errors on the active span: requests through the request logging `createServiceApp()` installs, 500s through its error handler, and jobs through `createTaskList`. Request logging writes one `info` line per request, with its method, matched route, status and duration.
 6. Health check requests (`/health/live` and `/health/ready`) are logged at `debug`, not `info`, so frequent probes don't drown the request lines. They show in tests and with `LOG_LEVEL=debug`.
 
 ### Context

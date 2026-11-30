@@ -7,10 +7,15 @@ import { log } from "./log.ts";
 // graphile-worker logs every job it runs at info, so its info lines go to debug.
 const workerLogLevels = { error: "error", warning: "warn", info: "debug", debug: "debug" } as const;
 
-/** graphile-worker's logger, writing to `log`. */
+/**
+ * graphile-worker's logger, writing to `log`. Of the data on a line it keeps only
+ * the error, because the rest can hold a job, and so its payload.
+ */
 export const workerLogger = new Logger(() => (level, message, meta) => {
-  const pinoLevel = workerLogLevels[level];
-  log[pinoLevel]({ ...meta, component: "graphile-worker" }, message);
+  // `createTaskList` has already logged a failed attempt, with the job's fields.
+  const pinoLevel = meta?.["failure"] === true ? "debug" : workerLogLevels[level];
+  const err = meta?.["error"] ?? meta?.["fatalError"];
+  log[pinoLevel]({ component: "graphile-worker", err }, message);
 });
 
 /**

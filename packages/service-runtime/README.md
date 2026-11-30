@@ -32,7 +32,7 @@ Queues a job for `task` on a transaction's connection, through `graphile_worker.
 
 ### `createTaskList(tasks, deps)`, `TaskList` and `workerLogger`
 
-Builds graphile-worker's `TaskList` from task definitions, each running its handler with `deps`. While a job runs, its log lines carry `jobId`, `taskName` and `attempt`. A payload that doesn't match the task's schema fails the job. A `DomainError` from the handler is logged at `warn` with its `code`, and the job completes without retrying; any other error is rethrown, so graphile-worker retries the job with backoff. `workerLogger` is the logger the worker passes to graphile-worker: its lines go to `log`, with its `info` lines at `debug`.
+Builds graphile-worker's `TaskList` from task definitions, each running its handler with `deps`. While a job runs, its log lines carry `jobId`, `taskName` and `attempt`. A payload that doesn't match the task's schema fails the job. A `DomainError` from the handler is logged at `warn` with its `code`, and the job completes without retrying; any other error is logged, at `warn` if the job will be retried and `error` on its last attempt, then rethrown, so graphile-worker retries the job with backoff. `workerLogger` is the logger the worker passes to graphile-worker: its lines go to `log`, with its `info` lines and its own line for a failed attempt at `debug`. It keeps only the error from a line's data, so a job's payload is never logged.
 
 ### `startWorker({ connectionString, taskList })` and `Worker`
 

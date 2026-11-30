@@ -6,9 +6,10 @@ import type { TaskList, WorkerEvents } from "graphile-worker";
 import { describe, expect, onTestFinished, test } from "vite-plus/test";
 import { z } from "zod";
 
-import { captureLog } from "../test/capture-log.ts";
+import { captureLog, silenceLog } from "../test/capture-log.ts";
 import {
   addJob,
+  annotate,
   ConflictError,
   createDatabase,
   createTaskList,
@@ -17,8 +18,13 @@ import {
   openWorkerPool,
   sql,
   startWorker,
+  workerLogger,
 } from "./index.ts";
 import type { Database } from "./index.ts";
+
+const DEBUG = 20;
+const WARN = 40;
+const ERROR = 50;
 
 const quietLogger = new Logger(() => () => {
   // graphile-worker's own lines would only clutter the test output.
@@ -45,7 +51,7 @@ const runQueuedJobs = async (connectionString: string, taskList: TaskList): Prom
   });
   const pool = openWorkerPool(connectionString);
   const client = await pool.connect();
-  await runTaskListOnce({ events, logger: quietLogger, noHandleSignals: true }, taskList, client)
+  await runTaskListOnce({ events, logger: workerLogger, noHandleSignals: true }, taskList, client)
     .promise;
   client.release();
   await pool.end();
@@ -116,6 +122,7 @@ describe("addJob", () => {
 describe("createTaskList", () => {
   test("fails a job whose stored payload doesn't match the task's schema", async () => {
     const { db, connectionString } = await openJobDatabase();
+    silenceLog();
     const received: unknown[] = [];
     const task = countTask((_deps, payload) => {
       received.push(payload);
@@ -148,12 +155,13 @@ describe("createTaskList", () => {
     expect(errors).toStrictEqual([]);
     expect(await queuedJobs(db)).toStrictEqual([]);
     expect(records()).toContainEqual(
-      expect.objectContaining({ level: 40, code: "already-counted", taskName: "testing.count" }),
+      expect.objectContaining({ level: WARN, code: "already-counted", taskName: "testing.count" }),
     );
   });
 
   test("rethrows any other error so the job is retried", async () => {
     const { db, connectionString } = await openJobDatabase();
+    silenceLog();
     const failure = new Error("the count went wrong");
     const task = countTask(() => Promise.reject(failure));
     await db.transaction((connection) => addJob(connection, task, { count: 1 }));
@@ -162,6 +170,72 @@ describe("createTaskList", () => {
 
     expect(errors).toStrictEqual([failure]);
     expect(await queuedJobs(db)).toStrictEqual([{ taskIdentifier: "testing.count", attempts: 1 }]);
+  });
+
+  test("logs an attempt that will be retried once, as a warning with the error and the job's fields", async () => {
+    const { db, connectionString } = await openJobDatabase();
+    const records = captureLog();
+    const task = countTask(() => {
+      annotate({ matchId: "match-1" });
+      return Promise.reject(new Error("the count went wrong"));
+    });
+    await db.transaction((connection) => addJob(connection, task, { count: 1 }));
+
+    await runQueuedJobs(connectionString, createTaskList([task], {}));
+
+    const aboveDebug = records().filter((record) => Number(record.level) > DEBUG);
+    expect(aboveDebug).toMatchObject([
+      {
+        level: WARN,
+        msg: "job attempt failed",
+        err: { message: "the count went wrong" },
+        taskName: "testing.count",
+        attempt: 1,
+        matchId: "match-1",
+      },
+    ]);
+    expect(aboveDebug[0]?.jobId).toMatch(/^\d+$/u);
+  });
+
+  test("logs a job's last failed attempt once, as an error", async () => {
+    const { db, connectionString } = await openJobDatabase();
+    const records = captureLog();
+    const task = countTask(() => Promise.reject(new Error("the count went wrong")));
+    // Queued past addJob, which doesn't set the number of attempts.
+    await db.transaction((connection) =>
+      connection.query(sql.typeAlias("void")`
+        select from graphile_worker.add_job(
+          'testing.count', '{"count": 1}'::json, max_attempts => 1
+        )
+      `),
+    );
+
+    await runQueuedJobs(connectionString, createTaskList([task], {}));
+
+    expect(records().filter((record) => Number(record.level) > DEBUG)).toMatchObject([
+      {
+        level: ERROR,
+        msg: "job failed on its last attempt",
+        err: { message: "the count went wrong" },
+        taskName: "testing.count",
+        attempt: 1,
+      },
+    ]);
+  });
+
+  test.each([
+    ["succeeds", () => Promise.resolve()],
+    ["fails", () => Promise.reject(new Error("the count went wrong"))],
+  ])("never logs the payload of a job that %s", async (_outcome, handler) => {
+    const { db, connectionString } = await openJobDatabase();
+    const records = captureLog();
+    const task = countTask(handler);
+    await db.transaction((connection) => addJob(connection, task, { count: 987_654_321 }));
+
+    await runQueuedJobs(connectionString, createTaskList([task], {}));
+
+    expect(records().some((record) => record.component === "graphile-worker")).toBe(true);
+    expect(JSON.stringify(records())).not.toContain("987654321");
   });
 
   test("log lines written by a job carry its job ID, task name and attempt", async () => {

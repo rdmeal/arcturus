@@ -65,6 +65,11 @@ const runJob = <TDeps>(
         log.warn({ err: error, code: error.code }, "job ended with a domain error");
         return;
       }
+      if (job.attempts >= job.max_attempts) {
+        log.error({ err: error }, "job failed on its last attempt");
+      } else {
+        log.warn({ err: error }, "job attempt failed");
+      }
       throw error;
     }
   });
