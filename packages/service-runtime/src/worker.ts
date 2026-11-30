@@ -18,15 +18,27 @@ export const workerLogger = new Logger(() => (level, message, meta) => {
   log[pinoLevel]({ component: "graphile-worker", err }, message);
 });
 
+const defaultPoolSize = 10;
+
 /**
  * A pool for graphile-worker, which `end()` closes. graphile-worker ends a pool
  * it opens itself without waiting, and stops listening for its errors first, so
  * a connection the database then drops would throw outside any handler.
  */
-export const openWorkerPool = (connectionString: string): Pool => {
-  const pool = new Pool({ connectionString });
+export const openWorkerPool = (
+  connectionString: string,
+  { max = defaultPoolSize }: { max?: number } = {},
+): Pool => {
+  const pool = new Pool({ connectionString, max });
   pool.on("error", (error) => {
     log.warn({ err: error }, "a job worker connection failed");
+  });
+  // The pool listens only to idle clients. One in use needs its own listener, or
+  // its error would be thrown outside any handler. Its next query fails with it.
+  pool.on("connect", (client) => {
+    client.on("error", (error) => {
+      log.debug({ err: error }, "a job worker connection in use failed");
+    });
   });
   return pool;
 };
@@ -38,14 +50,24 @@ export interface Worker {
   readonly stop: () => Promise<void>;
 }
 
+const defaultConcurrency = 5;
+// Connections graphile-worker needs beyond those its jobs use.
+const spareConnections = 2;
+
 export const startWorker = async (options: {
   connectionString: string;
   taskList: TaskList;
+  /** How many jobs run at once. */
+  concurrency?: number;
 }): Promise<Worker> => {
-  const pool = openWorkerPool(options.connectionString);
+  const { concurrency = defaultConcurrency } = options;
+  const pool = openWorkerPool(options.connectionString, {
+    max: Math.max(defaultPoolSize, concurrency + spareConnections),
+  });
   const runner = await run({
     pgPool: pool,
     taskList: options.taskList,
+    concurrency,
     logger: workerLogger,
     // The service's own shutdown stops the worker, before it ends the pool.
     noHandleSignals: true,

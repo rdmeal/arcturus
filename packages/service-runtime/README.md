@@ -34,13 +34,13 @@ Queues a job for `task` on a transaction's connection, through `graphile_worker.
 
 Builds graphile-worker's `TaskList` from task definitions, each running its handler with `deps`. While a job runs, its log lines carry `jobId`, `taskName` and `attempt`. A payload that doesn't match the task's schema fails the job. A `DomainError` from the handler is logged at `warn` with its `code`, and the job completes without retrying; any other error is logged, at `warn` if the job will be retried and `error` on its last attempt, then rethrown, so graphile-worker retries the job with backoff. `workerLogger` is the logger the worker passes to graphile-worker: its lines go to `log`, with its `info` lines and its own line for a failed attempt at `debug`. It keeps only the error from a line's data, so a job's payload is never logged.
 
-### `startWorker({ connectionString, taskList })` and `Worker`
+### `startWorker({ connectionString, taskList, concurrency? })` and `Worker`
 
-Starts graphile-worker on the service's database, without its own signal handlers, and resolves to a `Worker` with `isRunning()` and `stop()`. `isRunning()` turns false when `stop()` is called, or if the worker fails, which is logged at `error`. `stop()` stops taking jobs and resolves once the jobs in progress have finished and the worker's pool has closed. Stop the worker in `startServer`'s `onClose`, before closing the database pool.
+Starts graphile-worker on the service's database, without its own signal handlers, running up to `concurrency` jobs at once (5 by default), and resolves to a `Worker` with `isRunning()` and `stop()`. `isRunning()` turns false when `stop()` is called, or if the worker fails, which is logged at `error`. `stop()` stops taking jobs and resolves once the jobs in progress have finished and the worker's pool has closed. Pass the worker to `startServer`, which stops it.
 
-### `openWorkerPool(connectionString)`
+### `openWorkerPool(connectionString, { max? })`
 
-A `pg` pool for graphile-worker, which logs an idle connection's failure at `warn`. Pass it as graphile-worker's `pgPool` option, or pass a client from it, as the test harness does with `runTaskListOnce`, and `await pool.end()` afterwards. A client taken from the pool needs its own error listener until it's released. graphile-worker ends a pool it opens itself without waiting, after it has stopped listening for the pool's errors, so a connection the database drops then throws outside any handler.
+A `pg` pool for graphile-worker, of up to `max` connections (10 by default), which listens for the errors of its idle connections and of those in use. Pass it as graphile-worker's `pgPool` option, or pass a client from it, as the test harness does with `runTaskListOnce`, and `await pool.end()` afterwards. graphile-worker ends a pool it opens itself without waiting, after it has stopped listening for the pool's errors, so a connection the database drops then throws outside any handler.
 
 ### `DomainError`, `NotFoundError`, `ConflictError` and `RuleViolationError`
 
@@ -72,9 +72,9 @@ Adds `fields` (string, number or boolean values) to every later log line of the 
 
 `configureLog({ level, format, destination? })` sets its level and format (`json` or `pretty`), and optionally where it writes instead of stdout. `main.ts` calls it with the service's `config.log` before creating anything else.
 
-### `startServer({ app, port, shutdownTimeoutMs?, onClose? })`
+### `startServer({ app, port, shutdownTimeoutMs?, worker?, onClose? })`
 
-Serves `app` on `port` (`0` picks a free one) and resolves to `{ port, close }` once it's listening. On SIGTERM or SIGINT it stops accepting connections, drains requests in flight, then runs `onClose`, such as closing the database pool. It exits with 0 when nothing is left running, or 1 if that takes longer than `shutdownTimeoutMs` (10 seconds by default).
+Serves `app` on `port` (`0` picks a free one) and resolves to `{ port, close }` once it's listening. On SIGTERM or SIGINT it stops accepting connections and, at the same time, drains requests in flight and stops `worker`. Then it runs `onClose`, such as closing the database pool, even if the worker failed to stop. It exits with 0 when nothing is left running, or 1 if the worker failed to stop or shutting down takes longer than `shutdownTimeoutMs` (10 seconds by default).
 
 ### `parseSettings(schema, source)`, `logSettings` and `ConfigError`
 

@@ -1,23 +1,21 @@
 import { EventEmitter } from "node:events";
 
-import { cloneDatabase } from "@arcturus/test-database";
-import { Logger, runMigrations, runTaskListOnce } from "graphile-worker";
+import { runTaskListOnce } from "graphile-worker";
 import type { TaskList, WorkerEvents } from "graphile-worker";
-import { describe, expect, onTestFinished, test } from "vite-plus/test";
+import { describe, expect, test } from "vite-plus/test";
 import { z } from "zod";
 
 import { captureLog, silenceLog } from "../test/capture-log.ts";
+import { openJobDatabase } from "../test/job-database.ts";
 import {
   addJob,
   annotate,
   ConflictError,
-  createDatabase,
   createTaskList,
   defineTask,
   log,
   openWorkerPool,
   sql,
-  startWorker,
   workerLogger,
 } from "./index.ts";
 import type { Database } from "./index.ts";
@@ -25,21 +23,6 @@ import type { Database } from "./index.ts";
 const DEBUG = 20;
 const WARN = 40;
 const ERROR = 50;
-
-const quietLogger = new Logger(() => () => {
-  // graphile-worker's own lines would only clutter the test output.
-});
-
-// An empty database of the test's own, with graphile-worker's schema.
-const openJobDatabase = async (): Promise<{ db: Database; connectionString: string }> => {
-  const { connectionString } = await cloneDatabase({ prefix: "jobs", onCleanup: onTestFinished });
-  const pool = openWorkerPool(connectionString);
-  await runMigrations({ pgPool: pool, logger: quietLogger });
-  await pool.end();
-  const { db, close } = await createDatabase({ connectionString });
-  onTestFinished(close);
-  return { db, connectionString };
-};
 
 /** Runs every job that can run now, and returns the errors the jobs threw. */
 const runQueuedJobs = async (connectionString: string, taskList: TaskList): Promise<unknown[]> => {
@@ -252,33 +235,5 @@ describe("createTaskList", () => {
     const counting = records().find((record) => record.msg === "counting");
     expect(counting).toMatchObject({ taskName: "testing.count", attempt: 1 });
     expect(counting?.jobId).toMatch(/^\d+$/u);
-  });
-});
-
-describe("startWorker", () => {
-  test("a started worker runs a queued job", async () => {
-    const { db, connectionString } = await openJobDatabase();
-    const { promise: ran, resolve: hasRun } = Promise.withResolvers<unknown>();
-    const task = countTask((_deps, payload) => {
-      hasRun(payload);
-      return Promise.resolve();
-    });
-    const worker = await startWorker({ connectionString, taskList: createTaskList([task], {}) });
-    onTestFinished(worker.stop);
-
-    await db.transaction((connection) => addJob(connection, task, { count: 2 }));
-
-    expect(await ran).toStrictEqual({ count: 2 });
-  });
-
-  test("a worker is running until it is stopped", async () => {
-    const { connectionString } = await openJobDatabase();
-    const worker = await startWorker({ connectionString, taskList: {} });
-    onTestFinished(worker.stop);
-    expect(worker.isRunning()).toBe(true);
-
-    await worker.stop();
-
-    expect(worker.isRunning()).toBe(false);
   });
 });

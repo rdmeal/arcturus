@@ -19,6 +19,9 @@ export interface InboxClient {
 const lowestClientError = 400;
 const lowestServerError = 500;
 
+// Well below the time a service has to shut down.
+const timeoutMs = 5000;
+
 export const createInboxClient = (options: { url: string }): InboxClient =>
   Object.freeze({
     receiveMessage: async (request: ReceiveMessageRequest) => {
@@ -26,6 +29,7 @@ export const createInboxClient = (options: { url: string }): InboxClient =>
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(receiveMessageRequest.parse(request)),
+        signal: AbortSignal.timeout(timeoutMs),
       });
       await response.body?.cancel();
       if (response.ok) {

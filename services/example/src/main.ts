@@ -27,11 +27,8 @@ try {
   await startServer({
     app: createApp({ ...taskDeps, worker }),
     port: config.port,
-    // The worker's jobs use the pool, so it stops first.
-    onClose: async () => {
-      await worker.stop();
-      await close();
-    },
+    worker,
+    onClose: close,
   });
 } catch (error) {
   if (!(error instanceof ConfigError)) {

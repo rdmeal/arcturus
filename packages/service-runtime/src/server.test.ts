@@ -10,8 +10,14 @@ const fixture = fileURLToPath(new URL("../test/fixtures/server.ts", import.meta.
 const logLine = z.object({ msg: z.string(), port: z.number().optional() });
 
 /** Spawns the fixture server and resolves once it logs `listening`. */
-const startFixture = async ({ shutdownTimeoutMs }: { shutdownTimeoutMs: number }) => {
-  const child = spawn(process.execPath, [fixture, String(shutdownTimeoutMs)], {
+const startFixture = async ({
+  shutdownTimeoutMs,
+  workerStop = "succeeds",
+}: {
+  shutdownTimeoutMs: number;
+  workerStop?: "succeeds" | "fails";
+}) => {
+  const child = spawn(process.execPath, [fixture, String(shutdownTimeoutMs), workerStop], {
     stdio: ["ignore", "pipe", "inherit"],
   });
   onTestFinished(() => {
@@ -129,5 +135,35 @@ describe("startServer", () => {
       "slow request finished",
       "onClose ran",
     ]);
+  });
+
+  test("stops the worker while a request is still in flight, and onClose runs after both", async () => {
+    const { child, url, exited, messages } = await startFixture({ shutdownTimeoutMs: 1000 });
+
+    const slow = fetch(`${url}/slow?ms=200`);
+    await sleep(50);
+    child.kill("SIGTERM");
+    await slow;
+
+    const { code } = await exited;
+    expect(code).toBe(0);
+    expect(messages.filter((msg) => msg !== "request completed").slice(-3)).toStrictEqual([
+      "worker stopped",
+      "slow request finished",
+      "onClose ran",
+    ]);
+  });
+
+  test("onClose still runs, and the exit code is 1, when the worker fails to stop", async () => {
+    const { child, exited, messages } = await startFixture({
+      shutdownTimeoutMs: 1000,
+      workerStop: "fails",
+    });
+
+    child.kill("SIGTERM");
+
+    const { code } = await exited;
+    expect(code).toBe(1);
+    expect(messages.slice(-2)).toStrictEqual(["the job worker failed to stop", "onClose ran"]);
   });
 });

@@ -37,6 +37,10 @@ A job is a slice whose entry point is a graphile-worker task instead of a route.
 12. Where queuing a job starts a new unit of work, pass `{ newTrace: true }` to `addJob`, so the job starts a new trace linked to the current one. A new unit of work is a match's start, queued by the tournament runner, or a decision request, queued by a game service. Every other job continues its trace. If a new flow seems to need `newTrace` elsewhere, ask whether it would otherwise join one trace across a whole match or tournament.
 13. `createTaskList` adds `jobId`, `taskName` and `attempt` to the observability context. The handler annotates the domain IDs from its payload (see [Observability](./observability.md)).
 
+### Running
+
+14. A service's worker runs several jobs at once, and no order between jobs is guaranteed. `startWorker`'s `concurrency` option sets how many, for a service that needs something other than the default.
+
 ## Exemplar
 
 - `services/example/src/messaging/deliver-message/`, `deliverMessageTask` and `deliverMessage`: the task defined with its payload schema, and a handler that checks the message's state before calling out, calls out outside any transaction, then writes in its own transaction.
