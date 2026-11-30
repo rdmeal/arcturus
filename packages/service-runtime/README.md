@@ -40,7 +40,7 @@ Starts graphile-worker on the service's database, without its own signal handler
 
 ### `openWorkerPool(connectionString)`
 
-A `pg` pool for graphile-worker's `pgPool` option, which logs a connection's failure at `warn`. Pass it to any graphile-worker call, such as `runOnce` in the test harness, and `await pool.end()` afterwards. graphile-worker ends a pool it opens itself without waiting, after it has stopped listening for the pool's errors, so a connection the database drops then throws outside any handler.
+A `pg` pool for graphile-worker, which logs an idle connection's failure at `warn`. Pass it as graphile-worker's `pgPool` option, or pass a client from it, as the test harness does with `runTaskListOnce`, and `await pool.end()` afterwards. A client taken from the pool needs its own error listener until it's released. graphile-worker ends a pool it opens itself without waiting, after it has stopped listening for the pool's errors, so a connection the database drops then throws outside any handler.
 
 ### `DomainError`, `NotFoundError`, `ConflictError` and `RuleViolationError`
 

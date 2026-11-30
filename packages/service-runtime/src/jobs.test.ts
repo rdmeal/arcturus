@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 
 import { cloneDatabase } from "@arcturus/test-database";
-import { Logger, runMigrations, runOnce } from "graphile-worker";
+import { Logger, runMigrations, runTaskListOnce } from "graphile-worker";
 import type { TaskList, WorkerEvents } from "graphile-worker";
 import { describe, expect, onTestFinished, test } from "vite-plus/test";
 import { z } from "zod";
@@ -44,7 +44,10 @@ const runQueuedJobs = async (connectionString: string, taskList: TaskList): Prom
     errors.push(error);
   });
   const pool = openWorkerPool(connectionString);
-  await runOnce({ pgPool: pool, taskList, events, logger: quietLogger, noHandleSignals: true });
+  const client = await pool.connect();
+  await runTaskListOnce({ events, logger: quietLogger, noHandleSignals: true }, taskList, client)
+    .promise;
+  client.release();
   await pool.end();
   return errors;
 };

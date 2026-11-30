@@ -20,7 +20,7 @@ Each service's readiness also checks its worker, so a service whose worker has s
 
 We will not start a job worker in service API tests:
 
-- The test harness's `runJobs()` fixture runs the service's queued jobs with graphile-worker's `runOnce`, on the test's database, until none can run now. A test calls it after a command that queues a job, then asserts.
+- The test harness's `runJobs()` fixture runs the service's queued jobs one at a time with graphile-worker's `runTaskListOnce`, on the test's database, until none can run now. A test calls it after a command that queues a job, then asserts.
 - `runJobs()` fails the test when a job throws anything other than a domain error, naming each failed job and its error. Only a test about retries opts out, with `runJobs({ allowFailures: true })`.
 - The app's readiness checks a test worker from the harness's `worker` fixture. It runs no jobs, because `runJobs()` does; it reports itself running until a test calls `stop()`, so a test can show readiness answering not-ready.
 - A real worker's own behaviour, such as whether it is running, is tested in `service-runtime`'s own tests with a real graphile-worker runner.

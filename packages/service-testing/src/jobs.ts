@@ -1,8 +1,8 @@
 import { EventEmitter } from "node:events";
 
-import { openWorkerPool, workerLogger } from "@arcturus/service-runtime";
+import { log, openWorkerPool, workerLogger } from "@arcturus/service-runtime";
 import type { TaskList, Worker } from "@arcturus/service-runtime";
-import { runOnce } from "graphile-worker";
+import { runTaskListOnce } from "graphile-worker";
 import type { WorkerEvents } from "graphile-worker";
 
 export interface RunJobsOptions {
@@ -14,7 +14,7 @@ const describeError = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
 /**
- * Runs the queued jobs until none can run now. A job that throws anything
+ * Runs the queued jobs, one at a time, until none can run now. A job that throws anything
  * other than a domain error fails the test, unless `allowFailures` is set
  * (docs/patterns/service-api-test.md rule 11).
  */
@@ -35,13 +35,20 @@ export const runQueuedJobs = async (
   });
   const pool = openWorkerPool(connectionString);
   try {
-    await runOnce({
-      pgPool: pool,
-      taskList,
-      events,
-      logger: workerLogger,
-      noHandleSignals: true,
+    const client = await pool.connect();
+    // A pool doesn't listen for the errors of a client it has lent out.
+    client.on("error", (error) => {
+      log.warn({ err: error }, "the connection running the queued jobs failed");
     });
+    try {
+      await runTaskListOnce(
+        { events, logger: workerLogger, noHandleSignals: true },
+        taskList,
+        client,
+      ).promise;
+    } finally {
+      client.release();
+    }
   } finally {
     await pool.end();
   }
