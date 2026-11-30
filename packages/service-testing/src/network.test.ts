@@ -21,14 +21,13 @@ const fetchGreeting = async (): Promise<string> => {
 };
 
 describe("network", () => {
-  // With `fails`, a test passes because the `network` fixture fails the test as it ends.
+  // With `fails`, these pass only because the `network` fixture fails them as they end. So they
+  // assert nothing themselves: a failed assertion would make them pass too.
   test(
     "fails a test whose outbound request no handler matches, even when the code under test catches it",
     { fails: true },
     async () => {
-      const [outcome] = await Promise.allSettled([fetch("http://nowhere.test/thing")]);
-
-      expect(outcome.status).toBe("rejected");
+      await Promise.allSettled([fetch("http://nowhere.test/thing")]);
     },
   );
 
@@ -42,9 +41,7 @@ describe("network", () => {
         }),
       );
 
-      const response = await fetch(greetingUrl);
-
-      expect(response.status).toBe(500);
+      await fetch(greetingUrl);
     },
   );
 

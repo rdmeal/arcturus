@@ -207,3 +207,9 @@ Implements [ticket 08](../tickets/08-sent-message-is-delivered-to-the-inbox.md),
   - **A job's log lines carry its fields:** "log lines written by a job carry its job ID, task name and attempt" in `packages/service-runtime/src/jobs.test.ts`.
   - **An unhandled request fails the test:** "fails a test whose outbound request no handler matches, even when the code under test catches it" in `packages/service-testing/src/network.test.ts`, and `start-network.test.ts` beside it.
 - 2026-11-30: Jobs interrupted by the end of a shutdown or by a crash became tickets 13 and 14.
+- 2026-11-30: A second review changed these, agreed with the maintainer:
+  - **Worker:** one that stops by itself is logged as an error, because graphile-worker's promise resolves even then. `stop()` always closes its pool.
+  - **Start-up:** `startServer` stops the worker, runs `onClose` and rejects when the server can't listen.
+  - **Logs:** an error logged as `err` keeps only its type, message, stack and code, its causes' messages and stacks, and its validation issues' paths and codes. A row or a body on it is never logged.
+  - **`deliverMessage`** calls the inbox itself (vertical-slice rule 12), and a helper only translates the error.
+  - **Tickets:** 13 gained a signal that arrives before the server is listening, and 14 whether a service whose worker has stopped should end its process.

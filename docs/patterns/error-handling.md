@@ -15,7 +15,7 @@ Whenever a handler meets a failure that is part of normal operation: something d
 ## When not to
 
 - Malformed requests never reach a handler: the route's `validateRequest` rejects them with the same problem-details shape (rule 7).
-- Bugs, and failures of infrastructure such as the database or the network, are never wrapped in a domain error. Let them throw.
+- Bugs, and failures of infrastructure such as the database or the network, are never wrapped in a domain error. Let them throw. A neighbour's refusal of a request isn't one of these: a job's handler may turn it into a domain error (see [Background jobs](./background-job.md) rule 15).
 
 ## Rules
 
@@ -24,7 +24,7 @@ Whenever a handler meets a failure that is part of normal operation: something d
    - `ConflictError`: the current state doesn't allow the operation (a tournament that has already started);
    - `RuleViolationError`: the input is well formed but breaks a rule (too many players for the game).
 2. Every domain error is thrown with a specific kebab-case code and a message: a code such as `tournament-already-started`, then the message. Codes are stable, because the frontend uses them as translation keys.
-3. The message is written for the client. It must not reveal anything internal: no IDs that aren't the client's own, no table or column names, no SQL, no library messages, no stack traces.
+3. The message is written for the client. It must not reveal anything internal: no IDs that aren't the client's own, no table or column names, no SQL, no library messages, no stack traces. What caused the error can be passed as its `cause`, which is logged and never sent to the client.
 4. Don't add new categories, or HTTP statuses, in services. The category-to-status mapping (404, 409, 422) lives in one place in `service-runtime`.
 5. `service-runtime`'s error handler is installed by `createServiceApp()`, which every service's `createApp` starts from, so a service never calls `app.onError` itself. The handler turns a domain error into an `application/problem+json` body with the category's status: `type` is always `about:blank`, `title` is the status's reason phrase, `detail` is the message, and `code` is the error's code. Clients translate `code`, never `type`; `title` and `detail` are English fallbacks. The handler logs a domain error at `debug`, with its code.
 6. Any other error is a bug: the error handler logs it in full and returns a generic 500 problem-details body with nothing from the error in it, and the code `internal-error`. So is a `DomainError` subclass a service defines itself, because it has no status (rule 4).

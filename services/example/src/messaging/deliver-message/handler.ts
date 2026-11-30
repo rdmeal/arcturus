@@ -2,7 +2,6 @@ import { annotate, log, NotFoundError, RuleViolationError } from "@arcturus/serv
 
 import type { Deps } from "../../app.ts";
 import { InboxError } from "../../clients/inbox/inbox.ts";
-import type { ReceiveMessageRequest } from "../../clients/inbox/inbox.ts";
 import { markDelivered, selectMessageToDeliver } from "./queries.ts";
 import type { DeliverMessagePayload } from "./schemas.ts";
 
@@ -13,21 +12,12 @@ const unprocessableContent = 422;
 // failure may pass, or be fixed, so the job is left to retry.
 const permanentStatuses = new Set([conflict, unprocessableContent]);
 
-const callInbox = async (
-  { inbox }: Pick<Deps, "inbox">,
-  request: ReceiveMessageRequest,
-): Promise<void> => {
-  try {
-    await inbox.receiveMessage(request);
-  } catch (error) {
-    if (error instanceof InboxError && permanentStatuses.has(error.status)) {
-      throw new RuleViolationError("delivery-rejected", "The inbox rejected the message.", {
+const asDeliveryError = (error: unknown): unknown =>
+  error instanceof InboxError && permanentStatuses.has(error.status)
+    ? new RuleViolationError("delivery-rejected", "The inbox rejected the message.", {
         cause: error,
-      });
-    }
-    throw error;
-  }
-};
+      })
+    : error;
 
 // A job can run more than once, so a delivered message isn't sent again. The
 // call is made outside any transaction (docs/patterns/database-transaction.md).
@@ -46,7 +36,11 @@ export const deliverMessage = async (
     log.debug("the message was already delivered");
     return;
   }
-  await callInbox(deps, { messageId: payload.messageId, body: message.body });
+  try {
+    await deps.inbox.receiveMessage({ messageId: payload.messageId, body: message.body });
+  } catch (error) {
+    throw asDeliveryError(error);
+  }
   await deps.db.transaction((connection) =>
     markDelivered(connection, { id: payload.messageId, deliveredAt: deps.clock.now() }),
   );
