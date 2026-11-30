@@ -56,7 +56,7 @@ Every service builds its dependencies by hand in one place, at startup, and pass
 The example service, which is temporary:
 
 - `services/example/src/config.ts`, `parseConfig` and `loadConfig`: the schema with `logSettings`, `DATABASE_URL` and `DELIVERY_URL`, the frozen camelCase config, and the env files loaded from the package folder into a plain object.
-- `services/example/src/app.ts`, `Deps` and `createApp`: `Deps` with the config, the database, the clock, the inbox client and the worker, the app started from `createServiceApp({ db, worker })` with the `messaging` and `inbox` routers chained on, and `AppType`.
+- `services/example/src/app.ts`, `Deps` and `createApp`: `Deps` with the config, the database, the clock, the inbox client and the worker, `TaskDeps`, which leaves out the worker because it can't start before its tasks exist, the app started from `createServiceApp({ db, worker })` with the `messaging` and `inbox` routers chained on, and `AppType`.
 - `services/example/src/main.ts`: `loadConfig()`, `configureLog`, `createDatabase`, `systemClock`, the inbox client, `startWorker` with the task list, `startServer` given the worker to stop and the pool to close through `onClose`, and a `ConfigError` logged as fatal.
 - `services/example/package.json`: the `dev` and `start` scripts with the telemetry `--import`.
 

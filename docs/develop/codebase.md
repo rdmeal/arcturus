@@ -35,7 +35,7 @@ Every service has the same shape: vertical slices in `src/<area>/<slice>/`, one 
 
 Three packages are shared by every service:
 
-- **`packages/service-runtime`** (`@arcturus/service-runtime`): server start-up, graceful shutdown, health checks, the logger, settings parsing and the telemetry entry point.
+- **`packages/service-runtime`** (`@arcturus/service-runtime`): server start-up, graceful shutdown, health checks, the database wrapper, background jobs and their worker, domain errors as problem details, the logger, settings parsing and the telemetry entry point.
 - **`packages/service-testing`** (`@arcturus/service-testing`): the test harness that API tests are built on. It is only ever a dev dependency.
 - **`packages/test-database`** (`@arcturus/test-database`): the tests' Postgres container and a fresh database for each test, used by `service-testing` and by `service-runtime`'s own tests. It is only ever a dev dependency.
 
