@@ -2,8 +2,8 @@ import { Hono } from "hono";
 import { sql } from "slonik";
 
 import type { Database } from "./database.ts";
-import type { Worker } from "./jobs.ts";
 import { log } from "./log.ts";
+import type { Worker } from "./worker.ts";
 
 const serviceUnavailable = 503;
 

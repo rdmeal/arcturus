@@ -6,8 +6,8 @@ import { describe, expect, onTestFinished, test } from "vite-plus/test";
 import { captureLog } from "../test/capture-log.ts";
 import { annotate } from "./context.ts";
 import { createDatabase } from "./database.ts";
-import { startWorker } from "./jobs.ts";
 import { createServiceApp } from "./service-app.ts";
+import { startWorker } from "./worker.ts";
 
 const requestLines = (records: Record<string, unknown>[]) =>
   records.filter((record) => record["msg"] === "request completed");

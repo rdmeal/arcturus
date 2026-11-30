@@ -7,9 +7,9 @@ import { matchedRoutes } from "hono/route";
 import { withContextFields } from "./context.ts";
 import type { Database } from "./database.ts";
 import { health } from "./health.ts";
-import type { Worker } from "./jobs.ts";
 import { log } from "./log.ts";
 import { errorHandler } from "./problem-details.ts";
+import type { Worker } from "./worker.ts";
 
 const MICROSECONDS_PER_MS = 1000;
 
