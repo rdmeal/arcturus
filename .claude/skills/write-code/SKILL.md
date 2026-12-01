@@ -32,6 +32,7 @@ Read what the work names, not the codebase at large. Whoever agreed the work alr
 - **Work that establishes a pattern** is the first code to follow it, so the doc is the spec and there's no exemplar yet. Writing the code often shows where the rules fall short:
   - **A gap or clarification** that doesn't change what a rule says: edit the pattern doc and report it. The doc and its first exemplar should merge in agreement.
   - **A change to an agreed rule:** stop and ask.
+  - **The exemplar:** fill in the doc's Exemplar section in the same commit, as the `pattern` skill's "Exemplar" section describes, so the doc and its first example arrive together.
 - **A pattern nobody named** (you're writing something later code should do the same way): don't write it up. Report it as `Possible pattern: <what, and which file shows it>`.
 - **Use the names the work gives.**
 

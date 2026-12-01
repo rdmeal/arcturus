@@ -128,7 +128,7 @@ The exemplar is a real file that follows the rules, named by **path and symbol**
 ```
 
 - **Normally one.** Add a second only for a genuinely distinct variant the rules describe, e.g. a mother for an aggregate with required children.
-- **Before the first implementation**, the section reads: `None yet: established by the first ticket that uses it.` Planning marks that ticket's step as establishing the pattern, and the exemplar is filled in when the ticket finishes.
+- **Before the first implementation**, the section reads: `None yet: established by the first ticket that uses it.` Planning marks that ticket's step as establishing the pattern, and the exemplar is filled in by that step, in the same commit as the code.
 - **Whoever moves or renames an exemplar fixes the link** in the same change.
 - **If the exemplar is deleted,** set the section back to "None yet". The next step that uses the pattern establishes a new one.
 

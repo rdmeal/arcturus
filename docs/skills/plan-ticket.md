@@ -55,9 +55,9 @@ It stops if the ticket depends on one of the spec's open questions, and suggests
   The last step lists each acceptance criterion with the test that proves it.
 
 - The ticket set to `in-progress`, and the spec too if this is its first ticket.
-- Any new pattern doc agreed during planning, in `docs/patterns/` (or a scope's own), to commit with the plan.
+- Any new pattern doc agreed during planning, in `docs/patterns/` (or a scope's own).
 - A list of any decisions that look worth an ADR (use [to-adr](./to-adr.md)).
 
 If the ticket already has a plan, Claude suggests `/implement` instead. It can revise steps that haven't been done yet, but never ones already ticked.
 
-Claude doesn't commit. Review the plan and commit it, then start `/implement`.
+Claude offers to commit the plan, any pattern doc and the statuses once you're happy with them. Then start `/implement`, which may do every step without you, so settle anything that needs your judgement while planning.

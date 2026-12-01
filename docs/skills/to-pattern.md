@@ -52,6 +52,6 @@ Claude lists every file it created, changed or moved. It doesn't commit. Commit 
 
 ## What happens next
 
-When a ticket is planned with [plan-ticket](./plan-ticket.md), Claude suggests the patterns that apply from their summaries. The step that uses a pattern for the first time is marked as establishing it; [implement](./implement.md) treats the doc as its spec, and [finish-ticket](./finish-ticket.md) fills in the exemplar once the code exists.
+When a ticket is planned with [plan-ticket](./plan-ticket.md), Claude suggests the patterns that apply from their summaries. The step that uses a pattern for the first time is marked as establishing it; [implement](./implement.md) treats the doc as its spec, and fills in the exemplar with the code.
 
 To retire a pattern, ask Claude directly; this command doesn't delete patterns.
