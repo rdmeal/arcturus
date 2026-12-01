@@ -3,6 +3,7 @@ import type { Logger, LevelWithSilent } from "pino";
 import { PinoPretty } from "pino-pretty";
 
 import { currentContextFields } from "./context.ts";
+import { serializeError } from "./serialize-error.ts";
 
 export type LogFormat = "json" | "pretty";
 
@@ -17,7 +18,7 @@ const sink: { target: { write: (chunk: string) => unknown } } = {
  * `configureLog` runs it writes JSON at `info` to stdout.
  */
 export const log: Logger = pino(
-  { level: "info", mixin: currentContextFields },
+  { level: "info", mixin: currentContextFields, serializers: { err: serializeError } },
   {
     write(chunk: string) {
       sink.target.write(chunk);

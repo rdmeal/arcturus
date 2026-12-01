@@ -1,17 +1,32 @@
 import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { createServer } from "node:http";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, onTestFinished, test } from "vite-plus/test";
 import { z } from "zod";
 
+import { captureLog } from "../test/capture-log.ts";
+import { createServiceApp, startServer } from "./index.ts";
+
 const fixture = fileURLToPath(new URL("../test/fixtures/server.ts", import.meta.url));
+
+const ERROR = 50;
+
+const address = z.object({ port: z.number() });
 
 const logLine = z.object({ msg: z.string(), port: z.number().optional() });
 
 /** Spawns the fixture server and resolves once it logs `listening`. */
-const startFixture = async ({ shutdownTimeoutMs }: { shutdownTimeoutMs: number }) => {
-  const child = spawn(process.execPath, [fixture, String(shutdownTimeoutMs)], {
+const startFixture = async ({
+  shutdownTimeoutMs,
+  fails = "nothing",
+}: {
+  shutdownTimeoutMs: number;
+  fails?: "nothing" | "worker" | "onClose";
+}) => {
+  const child = spawn(process.execPath, [fixture, String(shutdownTimeoutMs), fails], {
     stdio: ["ignore", "pipe", "inherit"],
   });
   onTestFinished(() => {
@@ -47,6 +62,17 @@ const startFixture = async ({ shutdownTimeoutMs }: { shutdownTimeoutMs: number }
   });
 
   return { child, port, url: `http://127.0.0.1:${port}`, exited, messages };
+};
+
+/** A port that another server is listening on until the test ends. */
+const occupyPort = async (): Promise<number> => {
+  const other = createServer();
+  other.listen(0);
+  await once(other, "listening");
+  onTestFinished(() => {
+    other.close();
+  });
+  return address.parse(other.address()).port;
 };
 
 describe("startServer", () => {
@@ -128,6 +154,97 @@ describe("startServer", () => {
     expect(messages.filter((msg) => msg !== "request completed").slice(-2)).toStrictEqual([
       "slow request finished",
       "onClose ran",
+    ]);
+  });
+
+  test("stops the worker while a request is still in flight, and onClose runs after both", async () => {
+    const { child, url, exited, messages } = await startFixture({ shutdownTimeoutMs: 1000 });
+
+    const slow = fetch(`${url}/slow?ms=200`);
+    await sleep(50);
+    child.kill("SIGTERM");
+    await slow;
+
+    const { code } = await exited;
+    expect(code).toBe(0);
+    expect(messages.filter((msg) => msg !== "request completed").slice(-3)).toStrictEqual([
+      "worker stopped",
+      "slow request finished",
+      "onClose ran",
+    ]);
+  });
+
+  test("onClose still runs, and the exit code is 1, when the worker fails to stop", async () => {
+    const { child, exited, messages } = await startFixture({
+      shutdownTimeoutMs: 1000,
+      fails: "worker",
+    });
+
+    child.kill("SIGTERM");
+
+    const { code } = await exited;
+    expect(code).toBe(1);
+    expect(messages.slice(-2)).toStrictEqual(["the job worker failed to stop", "onClose ran"]);
+  });
+
+  test("logs an onClose that fails, and the exit code is 1", async () => {
+    const { child, exited, messages } = await startFixture({
+      shutdownTimeoutMs: 1000,
+      fails: "onClose",
+    });
+
+    child.kill("SIGTERM");
+
+    const { code } = await exited;
+    expect(code).toBe(1);
+    expect(messages.at(-1)).toBe("onClose failed");
+  });
+
+  test("stops the worker, runs onClose and rejects when the port is in use", async () => {
+    const port = await occupyPort();
+    const closed: string[] = [];
+
+    const starting = startServer({
+      app: createServiceApp(),
+      port,
+      worker: {
+        isRunning: () => true,
+        stop: () => {
+          closed.push("worker");
+          return Promise.resolve();
+        },
+      },
+      onClose: () => {
+        closed.push("onClose");
+        return Promise.resolve();
+      },
+    });
+
+    await expect(starting).rejects.toThrow("EADDRINUSE");
+    expect(closed).toStrictEqual(["worker", "onClose"]);
+  });
+
+  test("still rejects with the port in use when onClose fails, which is logged", async () => {
+    const port = await occupyPort();
+    const records = captureLog();
+    const { exitCode } = process;
+    onTestFinished(() => {
+      process.exitCode = exitCode;
+    });
+
+    const starting = startServer({
+      app: createServiceApp(),
+      port,
+      onClose: () => Promise.reject(new Error("onClose went wrong")),
+    });
+
+    await expect(starting).rejects.toThrow("EADDRINUSE");
+    expect(records()).toMatchObject([
+      {
+        level: ERROR,
+        msg: "onClose failed",
+        err: { message: "onClose went wrong" },
+      },
     ]);
   });
 });

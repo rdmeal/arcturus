@@ -57,7 +57,7 @@ These rules enforce the testing and error-handling patterns. Their error message
 | `vitest/no-restricted-matchers` | test-only files | snapshot matchers                                                                                                                                                        | [Service API tests](../patterns/service-api-test.md) rule 12 |
 | `arcturus/disable-needs-reason` | all             | a disable comment without a reason                                                                                                                                       | [Disable comments](#disable-comments)                        |
 
-`vitest/no-standalone-expect` is set to treat `test` as a test block, because service tests use the `test` that their `src/test/test.ts` builds with `test.extend`. Without that setting, every `expect` in a service test is reported.
+`vitest/no-standalone-expect` is set to treat `test` and `test.for` as test blocks, because service tests use the `test` that their `src/test/test.ts` builds with `test.extend`. Without that setting, every `expect` in a service test is reported. `test.each` is left out on purpose, because it passes no fixtures (see [Service API tests](../patterns/service-api-test.md) rule 22).
 
 ## SQL migrations
 

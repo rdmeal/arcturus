@@ -177,7 +177,10 @@ export default defineConfig({
         rules: {
           "no-restricted-imports": ["error", testImportBans],
           // Service tests use the `test` their src/test/test.ts builds with `test.extend`.
-          "vitest/no-standalone-expect": ["error", { additionalTestBlockFunctions: ["test"] }],
+          "vitest/no-standalone-expect": [
+            "error",
+            { additionalTestBlockFunctions: ["test", "test.for"] },
+          ],
           "vitest/no-hooks": "error",
           "vitest/no-restricted-matchers": ["error", snapshotMatcherBans],
           // A test's numbers are its data (ADR 0047).

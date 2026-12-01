@@ -3,22 +3,27 @@ import { createServer } from "node:http";
 import { getRequestListener } from "@hono/node-server";
 
 import { log } from "./log.ts";
+import type { Worker } from "./worker.ts";
 
 const idleSweepIntervalMs = 20;
 
 /**
  * Serves `app`, resolving once it is listening. On SIGTERM or SIGINT it shuts
  * down gracefully, so the process exits 0 once nothing is left running, or it
- * exits 1 if that outlasts `shutdownTimeoutMs`. `onClose` runs once the server
- * has closed, to release what requests used, such as the database pool.
+ * exits 1 if that outlasts `shutdownTimeoutMs`. `worker` is stopped while the
+ * server drains its requests, so its jobs have the whole timeout to finish.
+ * `onClose` runs once both have finished, to release what requests and jobs
+ * used, such as the database pool. If the server can't listen, both are closed
+ * the same way, and it rejects.
  */
 export const startServer = (options: {
   app: { fetch: (req: Request) => Response | Promise<Response> };
   port: number;
   shutdownTimeoutMs?: number;
+  worker?: Worker;
   onClose?: () => Promise<void>;
 }): Promise<{ port: number; close: () => Promise<void> }> => {
-  const { app, port, shutdownTimeoutMs = 10_000, onClose } = options;
+  const { app, port, shutdownTimeoutMs = 10_000, worker, onClose } = options;
   // Built here rather than by `serve`, whose return type includes HTTP/2
   // servers, which have no `closeIdleConnections`.
   const listener = getRequestListener(app.fetch);
@@ -26,6 +31,24 @@ export const startServer = (options: {
     // The listener catches a failed request and answers it itself, as it does under `serve`.
     void listener(incoming, outgoing);
   });
+
+  const stopWorker = async () => {
+    try {
+      await worker?.stop();
+    } catch (error) {
+      log.error({ err: error }, "the job worker failed to stop");
+      process.exitCode = 1;
+    }
+  };
+
+  const runOnClose = async () => {
+    try {
+      await onClose?.();
+    } catch (error) {
+      log.error({ err: error }, "onClose failed");
+      process.exitCode = 1;
+    }
+  };
 
   let closing: Promise<void> | undefined;
   const close = () => {
@@ -42,9 +65,9 @@ export const startServer = (options: {
         server.closeIdleConnections();
       }, idleSweepIntervalMs);
       server.closeIdleConnections();
-      await stopped;
+      await Promise.all([stopped, stopWorker()]);
       clearInterval(sweep);
-      await onClose?.();
+      await runOnClose();
     })();
     return closing;
   };
@@ -60,7 +83,17 @@ export const startServer = (options: {
   };
 
   return new Promise((resolve, reject) => {
+    const fail = async (error: Error) => {
+      await stopWorker();
+      await runOnClose();
+      reject(error);
+    };
+    const onError = (error: Error) => {
+      void fail(error);
+    };
+    server.once("error", onError);
     server.listen(port, () => {
+      server.off("error", onError);
       const address = server.address();
       if (address === null || typeof address === "string") {
         reject(new Error(`Expected a TCP address, got ${String(address)}`));

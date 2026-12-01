@@ -32,7 +32,7 @@ Services log with pino and trace with OpenTelemetry, both set up by `service-run
    - `info`: lifecycle, such as startup and shutdown;
    - `debug`: detail for local investigation, off by default.
 4. Don't log a domain error that is answered over HTTP above `debug`. It is a normal response, and the request's span already records its status.
-5. Don't log requests, job attempts, 500s or final job failures yourself. `service-runtime` already logs them at the levels above, and records errors on the active span: requests through the request logging `createServiceApp()` installs, 500s through its error handler, and jobs through `defineTask`. Request logging writes one `info` line per request, with its method, matched route, status and duration.
+5. Don't log requests, job attempts, 500s or final job failures yourself. `service-runtime` already logs them at the levels above, and records errors on the active span: requests through the request logging `createServiceApp()` installs, 500s through its error handler, and jobs through `createTaskList`. Request logging writes one `info` line per request, with its method, matched route, status and duration.
 6. Health check requests (`/health/live` and `/health/ready`) are logged at `debug`, not `info`, so frequent probes don't drown the request lines. They show in tests and with `LOG_LEVEL=debug`.
 
 ### Context
@@ -46,7 +46,7 @@ Services log with pino and trace with OpenTelemetry, both set up by `service-run
 
 11. Never log or annotate request or response bodies, decision requests or actions, game states, secrets, tokens or credentials. pino's `redact` removes `authorization` and cookie headers as a safety net, not as permission to log them.
 12. A player's endpoint URL may be logged, with its query string removed, since the query string may hold a key.
-13. To log an error, pass the error itself as the `err` field and let pino serialise it. Never copy its stack trace into the message.
+13. To log an error, pass the error itself as the `err` field and let the logger serialise it. Only its type, message, stack and code are kept, with its causes' messages and stacks and each validation issue's path and code. Anything else on the error is dropped, because it may hold a row or a body, so log what's worth keeping as a field of its own. Never copy the stack trace into the message, and never put data in an error's message that may not be logged.
 
 ### Spans
 
@@ -56,8 +56,7 @@ Services log with pino and trace with OpenTelemetry, both set up by `service-run
 
 ## Exemplar
 
-No service annotates yet, so the exemplar is the runtime itself, and one test of a log line:
-
+- `services/example/src/messaging/deliver-message/handler.ts`, `deliverMessage`: the message's ID annotated as soon as the job's payload is parsed.
 - `packages/service-runtime/src/context.ts`, `annotate` and `withContextFields`: the fields kept in the active OpenTelemetry context, which pino's `mixin` reads (in `log.ts`).
 - `packages/service-runtime/src/service-app.ts`, `createServiceApp` and its request logging: one line per request, at `debug` for health requests, with a context scope opened for each request.
 - `services/example/src/request-log.test.ts`: a test whose subject is the logging, asserting its line with `captureLogs`.
