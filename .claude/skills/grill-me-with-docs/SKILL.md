@@ -21,6 +21,8 @@ The topic is: $ARGUMENTS
 
 If nothing is given above, use the plan or design currently under discussion in this conversation. If there isn't one, ask the user what to discuss.
 
+**An idea as the topic** (a path in `specs/ideas/`, or an idea's slug): read the idea in full. It's where the session starts: its "What we know" is the context, and its "What needs settling" is the first frontier. Name the discussion record after the idea's slug.
+
 Discussion records live in `scratchpad/discussions/<topic-slug>.md`. They are local working notes: `scratchpad/` is not committed, and once a decision is recorded as an ADR, the ADR is the permanent record.
 
 List the file names in `scratchpad/discussions/` and look for one matching the topic. Only open a record whose name matches: there may be many records, and reading them all is wasted effort. If several names could match, read just the first few lines of each (frontmatter and heading) to choose, or ask the user.
@@ -52,6 +54,8 @@ After every round, update the record with what that round settled, changed, defe
 When `grilling`'s frontier is empty and the user has confirmed a shared understanding, set the record's `status: closed`. Deferred decisions stay in it, ready for when the topic is picked up again.
 
 Then suggest next steps: `/to-adr` if any decisions are ADR candidates, then `/to-pattern` if any decisions belong to a pattern (after `/to-adr`, so the pattern can link its ADR), and `/to-spec` or `/to-tickets` if the discussion was about a feature to build.
+
+When the topic was an idea, say which of those will turn it into committed docs: that skill deletes the idea once it's covered. If the session decided the idea isn't worth doing, suggest `/to-idea drop <slug> <why>`.
 
 ## Discussion record format
 

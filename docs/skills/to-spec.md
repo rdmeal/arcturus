@@ -39,4 +39,6 @@ A spec with these sections: Problem, Solution, User stories, Decisions (linking 
 
 If a spec for the feature already exists and isn't finished, Claude updates it and shows what changes. If it's in progress, Claude flags that its tickets may need revisiting.
 
-Claude doesn't commit. Review the spec, then run [to-tickets](./to-tickets.md) to break it into tickets.
+Claude offers to commit what it wrote, and commits only when you say so. If you're on `main`, it offers to create a branch first. Then run [to-tickets](./to-tickets.md) to break the spec into tickets.
+
+If the spec covers an [idea](./to-idea.md), Claude asks whether to delete the idea or trim it to what's left.

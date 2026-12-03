@@ -18,6 +18,7 @@ What the user asked for: $ARGUMENTS
 - **A description of a feature:** that feature, as discussed in the conversation.
 - **A discussion topic:** list the file names in `scratchpad/discussions/` and open only the record whose name matches. If several could match, read the first few lines of each, or ask.
 - **Nothing:** if a discussion record has been in use in this conversation, use it; otherwise use the feature discussed in the conversation.
+- **An idea** (a path in `specs/ideas/`, or its slug): the idea, together with the discussion record that shaped it, which is usually named after its slug. An idea on its own has unsettled questions by definition, so if it hasn't been through `/grill-me-with-docs`, see "nothing to write up" below.
 
 Take only what the user agreed to. A suggestion of yours that nobody answered is not part of the design. From a discussion record, `settled` and `your call` decisions count; `open` and `deferred` ones are unsettled (see step 3).
 
@@ -28,6 +29,7 @@ Take only what the user agreed to. A suggestion of yours that nobody answered is
 - `docs/GLOSSARY.md`, `docs/CONTEXT-MAP.md`, and the glossary of each scope the feature touches, so the spec uses the agreed terms.
 - The frontmatter `summary` of the ADRs in those scopes' `docs/adr/` folders, so decisions can be linked rather than restated. Read an ADR in full only when you need to.
 - `specs/active/` and `specs/archive/` for a folder for the same feature (see "An existing spec").
+- The `summary` lines of `specs/ideas/*.md`, for ideas this feature covers in whole or in part.
 - The code, only as far as needed to find the existing public boundaries the feature could be tested at.
 
 ## 3. Confirm the outline
@@ -43,17 +45,17 @@ Before writing, show one message with:
   - **terms not in a glossary** (often the actors in the user stories): the spec uses plain words for them; suggest settling them later with `/grill-me-with-docs`.
   - **decisions that look ADR-worthy but have no ADR**: suggest `/to-adr`. Don't write ADRs here.
   - **missing reasoning**: if why something was decided isn't in the conversation, ask. Never invent reasons; a plausible but made-up reason is worse than none, because future readers will trust it.
+  - **ideas the feature covers**, including the one it started from: for each, whether the spec covers all of it (delete the idea) or part (trim the idea to what's left), or leave it as it is.
 
 Wait for the user to confirm or correct the outline, then write the spec.
 
 ## 4. Write and report
 
-Write the spec from the template below, then:
+Write the spec from the template below, and delete or trim the ideas as agreed. Then:
 
-- list the file you created or changed;
+- list the files you created, changed or deleted;
 - suggest `/to-tickets` to break the spec into tickets.
-
-Don't commit: the user reviews and commits.
+- **Offer to commit** what you wrote, with a Conventional Commit subject such as `docs: add the tournament seeding spec`. Commit only when the user says so, staging the files by path, and never push. On `main`, which only takes pull requests, offer to create a branch first, `spec/<feature-slug>`.
 
 ## Spec format
 

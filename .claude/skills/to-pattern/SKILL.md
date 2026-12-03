@@ -75,9 +75,10 @@ Write, update or move each doc following `pattern`. For a move, `git mv` the fil
 Then:
 
 - in the discussion record, if there is one, change each used decision's line to `Pattern: written: [<slug>](relative link)`, so it isn't picked up again;
+- **if it came from a plan's Notes** (a `Possible pattern:` line from `/implement` or `/address-review`), append `→ [<slug>](<relative link>)` to that line;
 - list the files you created, changed or moved.
 
-Don't commit, and don't choose the branch. A pattern usually goes in with the first ticket that uses it; one with no ticket planned can go in on its own, with its exemplar still "None yet". The user decides.
+**Offer to commit** what you wrote, with a Conventional Commit subject such as `docs: add the object-mother pattern`. Commit only when the user says so, staging the files by path, and never push. A pattern usually goes in with the first ticket that uses it, on that ticket's branch; one with no ticket planned can go in on its own, with its exemplar still "None yet". On `main`, which only takes pull requests, offer to create a branch first, `pattern/<slug>`.
 
 ## Starting from nothing
 

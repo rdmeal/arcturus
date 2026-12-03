@@ -26,6 +26,8 @@ For a quick stress-test where nothing needs writing down, use [grill-me](./grill
 
 For example, `/grill-me-with-docs player failure outcomes`. Without a topic, Claude uses the plan being discussed in the conversation.
 
+The topic can be an [idea](./to-idea.md), by its slug or path. Claude starts from what the idea already knows, and its questions to settle come first. This is how an idea is shaped into a spec, tickets or ADRs.
+
 The questions, rounds and ways of answering (`yes`, `defer`, `your call`, `wrap up`, …) are the same as in [grill-me](./grill-me.md#answering). On top of that, Claude challenges words that clash with the glossary or are vague, and tests definitions with awkward scenarios.
 
 When the discussion turns to how a kind of code should be written each time, Claude also checks it against the existing patterns, names the usual alternatives, and tests the rules with awkward cases until they could be followed without any code to copy.
@@ -54,3 +56,5 @@ As with [grill-me](./grill-me.md#how-it-ends), Claude summarises and asks you to
 - [to-adr](./to-adr.md): turn the ADR candidates into ADRs.
 - [to-pattern](./to-pattern.md): turn the pattern decisions into pattern docs, after `/to-adr` so they can link their ADRs.
 - [to-spec](./to-spec.md) or [to-tickets](./to-tickets.md): if the discussion was about a feature to build.
+
+When the topic was an idea, the skill that writes it up deletes the idea once it's covered. If the session decided the idea isn't worth doing, Claude suggests dropping it with `/to-idea drop`.

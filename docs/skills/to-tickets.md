@@ -40,4 +40,6 @@ It then asks whether the tickets are the right size, whether the blocking links 
 
 Running it again on the same feature adds tickets after the existing ones and may update tickets that haven't started; tickets in progress or finished are never changed. The spec is never changed either.
 
-Claude doesn't commit. Review the tickets and commit them with the spec.
+Claude offers to commit what it wrote, and commits only when you say so. If you're on `main`, it offers to create a branch first.
+
+Tickets can also come from an [idea](./to-idea.md), or from a follow-up noted in a plan. Claude asks whether to delete an idea the tickets cover, or trim it to what's left.
