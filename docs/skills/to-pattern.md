@@ -48,10 +48,10 @@ If a rule isn't in the conversation, Claude asks rather than making it up. Corre
 - The new, updated or moved pattern docs, with links to a moved one fixed.
 - In the discussion record, each decision used links to its pattern, so it isn't picked up again.
 
-Claude lists every file it created, changed or moved. It doesn't commit. Commit a pattern with the first ticket that uses it, or on its own if no ticket is planned yet.
+Claude lists every file it created, changed or moved. Claude offers to commit what it wrote, and commits only when you say so. If you're on `main`, it offers to create a branch first. A pattern usually goes in with the first ticket that uses it, or on its own if no ticket is planned yet.
 
 ## What happens next
 
-When a ticket is planned with [plan-ticket](./plan-ticket.md), Claude suggests the patterns that apply from their summaries. The step that uses a pattern for the first time is marked as establishing it; [implement](./implement.md) treats the doc as its spec, and [finish-ticket](./finish-ticket.md) fills in the exemplar once the code exists.
+When a ticket is planned with [plan-ticket](./plan-ticket.md), Claude suggests the patterns that apply from their summaries. The step that uses a pattern for the first time is marked as establishing it; [implement](./implement.md) treats the doc as its spec, and fills in the exemplar with the code.
 
 To retire a pattern, ask Claude directly; this command doesn't delete patterns.

@@ -18,6 +18,7 @@ What the user asked for: $ARGUMENTS
 - **A description of a decision** (e.g. "use pnpm and drop yarn"): that decision, with the reasoning from the conversation.
 - **A discussion topic:** list the file names in `scratchpad/discussions/` and open only the record whose name matches. If several could match, read the first few lines of each, or ask.
 - **Nothing:** if a discussion record has been in use in this conversation, use it; otherwise use the decisions settled in the conversation. If there are none, see "Starting from nothing".
+- **An idea** (a path in `specs/ideas/`, or its slug): the decisions settled about it, in the conversation or in the discussion record that shaped it, which is usually named after its slug. An idea on its own records open questions, not decisions.
 
 Which decisions to pick up:
 
@@ -46,7 +47,7 @@ Before writing anything, show the plan, one line per ADR:
    Below the ADR bar: easy to reverse.
 ```
 
-Flag anything the user should look at: a decision below the ADR bar (say which criterion it misses), a supersede, or a decision skipped because it is already recorded.
+Flag anything the user should look at: a decision below the ADR bar (say which criterion it misses), a supersede, or a decision skipped because it is already recorded. When the decisions came from an idea, ask whether the ADRs cover all of it (delete the idea) or part (trim it to what's left, such as work still to be ticketed).
 
 **If the reasoning behind a decision is missing** (why it was chosen, what it was weighed against), ask for it here. Never invent reasons: a plausible but made-up Context is worse than none, because future readers will trust it.
 
@@ -59,9 +60,10 @@ Decisions adopted on "your call" are written like any other. The user's confirma
 Write each ADR following the `adr` skill. Then:
 
 - in the discussion record, if there is one, change each written decision's line to `ADR: written: [title](relative link)`, so it isn't picked up again;
-- list the files you created or changed.
-
-Don't commit: the user reviews and commits.
+- delete or trim the idea, if the decisions came from one and the user agreed;
+- **if a decision came from a plan's Notes** (a `Follow-up:` line from `/implement` or `/address-review`), append `→ [ADR NNNN](<relative link>)` to that line;
+- list the files you created, changed or deleted;
+- **offer to commit** what you wrote, with a Conventional Commit subject such as `docs: record the choice of pnpm`. Commit only when the user says so, staging the files by path, and never push. On `main`, which only takes pull requests, offer to create a branch first, `adr/<slug>`.
 
 ## Starting from nothing
 

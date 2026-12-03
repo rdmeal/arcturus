@@ -39,4 +39,6 @@ If the reasoning behind a decision isn't in the conversation, Claude asks for it
 - Superseded ADRs updated to point at their replacements.
 - In the discussion record, each decision that became an ADR links to it, so it isn't picked up again.
 
-Claude lists every file it created or changed. It doesn't commit; review the ADRs and commit them with the work they relate to.
+Claude lists every file it created or changed. Claude offers to commit what it wrote, and commits only when you say so. If you're on `main`, it offers to create a branch first.
+
+Decisions can also come from an [idea](./to-idea.md) shaped with `/grill-me-with-docs`. Claude then asks whether the ADRs cover the whole idea, so it can be deleted, or only part, so it can be trimmed.

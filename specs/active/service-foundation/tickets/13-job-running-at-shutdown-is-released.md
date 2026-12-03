@@ -30,4 +30,4 @@ Checked in the shared runtime's own tests, against a real worker and database:
 - **Builds on ticket 08,** which stops the worker at the same time as the server drains its requests, so jobs have most of the shutdown time limit to finish.
 - **Pitfall:** releasing a job can't stop its code, which keeps running until the process exits and may still use the database pool while it closes.
 - graphile-worker can fail its running jobs on request (`runner.kill()`), but logs errors as it does. How it behaves with a pool the service owns hasn't been tried.
-- A process that crashes or is killed runs no shutdown code. That is ticket 14.
+- A process that crashes or is killed runs no shutdown code. That is the idea [A job left locked by a crashed process is recovered](../../../ideas/recover-jobs-locked-by-a-crashed-process.md).

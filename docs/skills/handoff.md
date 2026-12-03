@@ -29,7 +29,7 @@ Empty sections are left out. Secrets and personal details are redacted.
 
 ## What it doesn't do
 
-- It doesn't edit plans, specs, glossaries or ADRs. If a decision belongs in one, Claude tells you where, so you can record it (or run `/to-adr`, or let `/implement` write the plan's Notes) before the conversation is gone.
+- It doesn't edit plans, specs, glossaries or ADRs. If a decision belongs in one, Claude tells you where, so you can record it (or run `/to-adr` or `/to-idea`, or let `/implement` or `/address-review` write the plan's Notes or the review's rulings) before the conversation is gone.
 - It doesn't commit. If you have uncommitted changes, Claude mentions them so you can commit first.
 
 ## Resuming

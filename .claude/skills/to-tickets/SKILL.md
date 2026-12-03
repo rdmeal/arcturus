@@ -18,6 +18,7 @@ What the user asked for: $ARGUMENTS
 - **A feature slug or spec path:** the matching folder in `specs/active/`. Read its `spec.md` in full.
 - **A description of a feature:** a matching folder in `specs/active/` if there is one; otherwise that feature, as discussed in the conversation.
 - **Nothing:** the spec written or discussed in this conversation; otherwise the feature discussed in the conversation.
+- **An idea** (a path in `specs/ideas/`, or its slug), or a follow-up from a plan's Notes: the work as settled in the conversation, or in the discussion record that shaped the idea. Tickets for follow-ups from a ticket usually join that ticket's feature folder.
 
 **When there is a spec, it is the source of truth.** If the conversation says something different, flag the difference in the confirmation step rather than silently following either.
 
@@ -28,6 +29,7 @@ Without a spec, take only what the user agreed to; a suggestion of yours that no
 - `docs/GLOSSARY.md`, `docs/CONTEXT-MAP.md`, and the glossary of each scope the feature touches.
 - The frontmatter `summary` of the ADRs in those scopes' `docs/adr/` folders, to link the ones a ticket depends on.
 - The feature folder's `tickets/`, if it exists (see "Existing tickets").
+- The `summary` lines of `specs/ideas/*.md`, for ideas these tickets cover in whole or in part.
 - The code, as far as needed to size the slices and spot prefactoring. What you learn shapes the breakdown, but no paths or code go in the tickets.
 
 ## 3. Draft the slices
@@ -66,6 +68,7 @@ Then the flags, each with what to do about it:
 - **a ticket touching a scope the spec doesn't list:** check whether the spec or the ticket is wrong;
 - **differences between the spec and the conversation**;
 - **no spec, and the work is more than a few tickets or rests on decisions that aren't in ADRs:** suggest `/to-spec` first, so the what and why are recorded somewhere committed. The user can go ahead anyway.
+- **ideas the tickets cover**, including the one they started from: for each, whether the tickets cover all of it (delete the idea) or part (trim the idea to what's left), or leave it as it is.
 
 Then ask:
 
@@ -79,7 +82,11 @@ Iterate until the user approves the breakdown, then write the tickets.
 
 Write one file per ticket, `specs/active/<feature-slug>/tickets/NN-<slug>.md`, from the template below. Without a spec, choose a short kebab-case feature slug and show it in the confirmation step; the folder holds only `tickets/`.
 
-Then list the files you created or changed. Don't commit: the user reviews and commits.
+Delete or trim the ideas as agreed. Then:
+
+- list the files you created, changed or deleted;
+- **if a ticket came from a plan's Notes** (a `Follow-up:` line from `/implement` or `/address-review`), append `→ [ticket NN](<relative link>)` to that line;
+- **offer to commit** what you wrote, with a Conventional Commit subject such as `docs: add tickets for tournament seeding`. Commit only when the user says so, staging the files by path, and never push. On `main`, which only takes pull requests, offer to create a branch first, `tickets/<feature-slug>`. On a ticket's branch, the new tickets go in with that ticket's work.
 
 ## Ticket format
 

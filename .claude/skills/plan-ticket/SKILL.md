@@ -80,7 +80,7 @@ Show the steps as a numbered list of titles, each with a one-line goal, ending w
 
 Shape the steps like this:
 
-- **Each step is commit-sized and keeps the build green.** The developer commits after each one.
+- **Each step is commit-sized and keeps the build green.** `/implement` commits after each one, and may run them all without the developer, so settle what needs their judgement now.
 - **Prefactoring comes first:** "make the change easy, then make the easy change".
 - **Tests belong in the step whose behaviour they prove,** not in a separate testing phase at the end.
 - **Documentation updates are steps too** (a glossary entry, a guide, a README). Leave them out only if nothing needs updating.
@@ -94,14 +94,13 @@ Iterate until the developer approves the outline.
 3. **Write the plan** to `specs/active/<feature>/plans/NN-<slug>.md`, from the format below. If a small new pattern was settled in section 4, write its doc too, following the `pattern` skill, with its exemplar "None yet". Mark the step that first uses it, and every other first use of a pattern whose exemplar is "None yet", with **Establishes** (see the format).
 4. **Set statuses:** the ticket to `in-progress`. Also set the spec to `in-progress` if it's still `ready`, because this is the feature's first ticket started. Change nothing else in either file.
 
-Don't commit; the developer reviews and commits.
-
-## 7. Report
+## 7. Report and commit
 
 - The branch, and the files you created or changed.
 - **Decisions from planning that look ADR-worthy:** suggest `/to-adr`. Don't write ADRs here.
 - **Patterns:** any pattern doc you wrote, and which step establishes it.
-- Next: review and commit, then `/implement`, in this session or a fresh one.
+- **Offer to commit** once the developer is happy with the plan: the plan, any pattern doc and the statuses in one commit, e.g. `docs: plan ticket tournament-seeding 02`. Commit only when they say so, staging those files by path, and never push.
+- Next: `/implement`, in this session or a fresh one.
 
 ## Plan format
 
@@ -140,13 +139,14 @@ Implements [ticket 02](../tickets/02-draw-outcome.md), part of [the spec](../spe
 
 ## Notes
 
-{Empty when written. Implementing sessions add what later sessions need to know, and any change to the plan, with the date.}
+{Empty when written. Implementing sessions add dated lines: what later sessions need to know, changes to the plan, and follow-ups.}
 ```
 
 - **Frontmatter is only `type: plan`.** The path already ties the plan to its ticket, and whether the plan is complete follows from its checkboxes.
 - **One checkbox per step,** with the step's details as plain sub-bullets. The exception is the acceptance-criteria step: each criterion has its own checkbox, so "every box ticked" means the criteria are proven too.
-- **Establishes** tells `implement` that the pattern doc is a spec with no example yet, and tells `finish-ticket` which step's Files hold the exemplar. The pattern is in that step's Read first as well.
-- **No full code bodies.** Name what changes, with signatures where they're decided. The code itself is written during `/implement`, when the developer can guide it, and code in a plan goes stale as earlier steps change the files.
+- **Box states:** `[ ]` is not done and `[x]` is done with its check passed. `implement` also uses `[~]`, for done and committed with its check not yet run.
+- **Establishes** tells `implement` that the pattern doc is a spec with no example yet, and that the step fills in its exemplar. The pattern is in that step's Read first as well.
+- **No full code bodies.** Name what changes, with signatures where they're decided. The code itself is written during `/implement`, and code in a plan goes stale as earlier steps change the files.
 - **Read first** carries this session's choices forward. An implementing session reads only what each step names, so name everything a step needs and nothing it doesn't.
 - **Check** is a real command. The repo's tooling grows over time, so use what exists. If you don't know the right command, ask rather than guess.
 - **Links are relative** from the `plans/` folder. They still work after the feature folder moves to `specs/archive/`, because the depth stays the same.

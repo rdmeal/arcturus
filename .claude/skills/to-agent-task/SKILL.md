@@ -25,8 +25,8 @@ What the user asked for: $ARGUMENTS
 
 ## 2. Check the steps can be delegated
 
-- **A ticked step:** refuse it; it's done.
-- **An earlier step is still unticked:** warn. A step usually builds on the ones before it. Carry on only if the developer says they're independent.
+- **A ticked step:** refuse it; it's done. So is one marked `[~]`, which only awaits its check.
+- **An earlier step is still `[ ]`:** warn. A step usually builds on the ones before it. Carry on only if the developer says they're independent.
 - **Any other step** can be delegated, including the acceptance-criteria step.
 
 ### Splitting
@@ -34,7 +34,7 @@ What the user asked for: $ARGUMENTS
 - **One task file per step, or per run of consecutive steps.**
 - **Steps that don't depend on each other** get separate files, so they can run in parallel.
 - **Steps that depend on each other** go in one file as a run, or the next brief is written only after the previous one has been checked. Warn if the developer wants to run dependent steps in parallel.
-- **A run has no commit between its steps** (as with `/implement --steps N`), so the developer reviews it as one diff. Keep runs short.
+- **A run has no commit between its steps,** because implementers don't commit. `/implement` checks it and commits it as one. Keep runs short.
 
 ## 3. Check git
 
@@ -67,11 +67,11 @@ Keep the brief to roughly a screen for one step. If it's much longer, you're pro
 
 - The task file's path.
 - A command to start the implementer, e.g. `claude --model sonnet "Do the task in scratchpad/agent-tasks/tournament-seeding-02-step-3.md"`.
-- Next: when it's done, review the diff, then run `/implement` and say the step was done by an agent. `/implement` reads the report, checks each step and ticks the ones that pass. The developer commits after that.
+- Next: when it's done, run `/implement` and say the step was done by an agent. `/implement` reads the report, checks each step, and ticks and commits the ones that pass.
 
 ## Task file template
 
-The fixed parts (How to work, Don't touch, Report) are written for whichever model runs the task, so keep them as they are. Fill in the rest.
+The fixed parts (How to work, Don't touch, Report) are written for whichever model runs the task, so keep them as they are. Fill in the rest. The coding rules live in the `write-code` skill, which the brief points at by path so that any agent can read it. The brief holds only what differs, so don't copy rules from there.
 
 ````md
 # Task: {feature} ticket NN, step K: {step title}
@@ -101,24 +101,18 @@ You're implementing part of a planned ticket in this repo. Everything you need i
 
 ## How to work
 
-- **Behaviour steps go test-first.** Write the test cases the step names, run them and see them fail for the right reason, then write the code that makes them pass.
-- **Write only the test cases the step names, and test behaviour through the public interface,** the way a caller would use it. If you think more tests are needed, say so in the report instead of adding them.
-- **Prefactor steps change no behaviour:** the existing tests pass before and after.
-- **Follow the patterns you're pointed at:** their rules, and their exemplar file where they have one.
-- **A step that establishes a pattern** is the first code to follow it, so the pattern doc is your spec. You may fill a gap in the doc that doesn't change what a rule says (e.g. a naming detail it didn't cover); list it under Changed. If an agreed rule itself seems wrong, stop and report it instead of changing it.
-- **If you write something later code should do the same way,** and no pattern you were pointed at covers it, add `Possible pattern: {what, and which file shows it}` under Suggested notes. Don't write a pattern doc.
-- **Use the names the step gives.**
-- **Follow the comment rules in `.claude/rules/typescript.md`:** comment only what the code can't say, and never mention plans, tickets, steps or future work.
-- **Run only the step's Check.** If it fails, fix your code and run it again. Stop after about three attempts without progress.
-- **Small deviations within a step's goal are fine** (a private helper, an extra import, a file the step missed because the goal needs it); list them in the report. **Anything that would change the plan** (the goal, a public name or signature, adding or reordering steps, going against a pattern or ADR) means: stop, and report it instead.
+Read `.claude/skills/write-code/SKILL.md` before you start, and follow it, whatever kind of agent you are. The steps above are the agreed work, and each step's Check is its "own check". What differs:
+
+- **Don't commit.** Skip its Commit section. Another session checks your work and commits it.
+- **"Stop and ask" means stop, and write the question in your report.** Adding, removing or reordering steps is a question too.
+- **"Hand back" means write your report,** in the format below.
+- **Follow the comment rules in `.claude/rules/typescript.md`.**
 - **In a run of steps, stop at the first step that fails or needs a decision.** Don't start the next one.
 
 ## Don't touch
 
 - Any plan file in `specs/`.
-- Files outside the steps' Files, except small changes the goal needs, which you report.
-- Git: no commits, branch switches, stashes or resets. Leave your changes uncommitted.
-- Dependencies: add none.
+- Git: no commits, staging, branch switches, stashes or resets. Leave your changes uncommitted.
 - {anything specific to these steps, e.g. "step 4's standings view; another agent is doing it"}
 
 ## Report
@@ -132,9 +126,10 @@ Write your report to `{report path}`, with one section per step you started:
 
 - **Status:** done | stopped ({why})
 - **Changed:** `{path}`: {what changed}, …
-- **Check:** `{command}`: passed | failed ({the key lines of output})
-- **Deviations:** {small deviations made, or "none"}
-- **Suggested notes:** {anything a later step or session needs to know, or "none"}
+- **Checks:** `{command}`: passed | failed ({the key lines of output}) | pending ({why it couldn't be run}), …
+- **Tests not seen to fail:** {names, or "none"}
+- **Deviations:** {small deviations made, pattern doc edits, or "none"}
+- **Suggested notes:** {anything a later step or session needs to know, possible patterns, follow-ups, or "none"}
 - **Questions:** {decisions you need, or "none"}
 - **Extra tests suggested:** {or "none"}
 ```
