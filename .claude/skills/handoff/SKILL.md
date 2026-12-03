@@ -32,7 +32,9 @@ For each decision made in this conversation, check whether it's already written 
 - a step or detail of a ticket's plan: the plan's Notes, written by the next `/implement`;
 - a decision that clears the ADR bar: `/to-adr`;
 - a term: the right glossary, through `domain-modelling`;
-- a design discussion: its discussion record.
+- a design discussion: its discussion record;
+- a ruling on a review finding: the review file, written by the next `/address-review`;
+- a follow-up that needs settling before it can be built: an idea, through `/to-idea`.
 
 **Don't write any of these yourself.** The handoff never edits a plan, spec, glossary, ADR or any other document. The plan has one writer, and the developer decides what's recorded. Just say where each item belongs; the report points this out too.
 
@@ -75,7 +77,7 @@ Get the time with `date +%Y-%m-%d-%H%M` (local time) and pick a 2–4 word kebab
 
 ## Decisions not yet written down
 
-- **{decision}**, because {reason}. Belongs in: {plan Notes | ADR via /to-adr | glossary | discussion record}.
+- **{decision}**, because {reason}. Belongs in: {plan Notes | ADR via /to-adr | glossary | discussion record | review file | idea via /to-idea}.
 
 ## Tried and dropped
 
