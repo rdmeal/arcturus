@@ -30,7 +30,7 @@ Implements [ticket 13](../tickets/13-job-running-at-shutdown-is-released.md), pa
 
 ## Steps
 
-- [ ] **1. Handle shutdown signals from the moment `startServer` is called**
+- [~] **1. Handle shutdown signals from the moment `startServer` is called**
   - **Goal:** a SIGTERM or SIGINT that arrives after `startServer` is called but before the server is listening shuts down the same way as one that arrives after: stop the worker, run `onClose`, exit 0. Existing shutdown behaviour is unchanged, and the build stays green.
   - **Files:**
     - `packages/service-runtime/src/server.ts`: move the `process.once("SIGTERM" | "SIGINT", shutdown)` registration to the top of `startServer`, before `listen`. A shutdown before listening rejects the returned promise (`new Error("shut down before listening")`) once `close()` has finished, and `listening` is never logged. Update the JSDoc.

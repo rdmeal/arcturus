@@ -8,13 +8,14 @@ import type { Worker } from "./worker.ts";
 const idleSweepIntervalMs = 20;
 
 /**
- * Serves `app`, resolving once it is listening. On SIGTERM or SIGINT it shuts
- * down gracefully, so the process exits 0 once nothing is left running, or it
+ * Serves `app`, resolving once it is listening. On SIGTERM or SIGINT, from the
+ * moment it is called, it shuts down gracefully, so the process exits 0 once nothing is left running, or it
  * exits 1 if that outlasts `shutdownTimeoutMs`. `worker` is stopped while the
  * server drains its requests, so its jobs have the whole timeout to finish.
  * `onClose` runs once both have finished, to release what requests and jobs
  * used, such as the database pool. If the server can't listen, both are closed
- * the same way, and it rejects.
+ * the same way, and it rejects. It also rejects if a signal shuts it down
+ * before it is listening.
  */
 export const startServer = (options: {
   app: { fetch: (req: Request) => Response | Promise<Response> };
@@ -50,6 +51,8 @@ export const startServer = (options: {
     }
   };
 
+  // Rejects the start, until the server is listening.
+  let rejectStart: ((error: Error) => void) | undefined;
   let closing: Promise<void> | undefined;
   const close = () => {
     closing ??= (async () => {
@@ -68,6 +71,7 @@ export const startServer = (options: {
       await Promise.all([stopped, stopWorker()]);
       clearInterval(sweep);
       await runOnClose();
+      rejectStart?.(new Error("The server shut down before it was listening"));
     })();
     return closing;
   };
@@ -82,8 +86,16 @@ export const startServer = (options: {
     void close();
   };
 
+  // Registered before listening, so a signal sent once the caller has started
+  // its worker, before the server is listening, still shuts both down.
+  process.once("SIGTERM", shutdown);
+  process.once("SIGINT", shutdown);
+
   return new Promise((resolve, reject) => {
+    rejectStart = reject;
     const fail = async (error: Error) => {
+      process.off("SIGTERM", shutdown);
+      process.off("SIGINT", shutdown);
       await stopWorker();
       await runOnClose();
       reject(error);
@@ -94,16 +106,12 @@ export const startServer = (options: {
     server.once("error", onError);
     server.listen(port, () => {
       server.off("error", onError);
+      rejectStart = undefined;
       const address = server.address();
       if (address === null || typeof address === "string") {
         reject(new Error(`Expected a TCP address, got ${String(address)}`));
         return;
       }
-      // Registered before `listening` is logged, so a signal sent as soon as a
-      // caller sees that line is already handled.
-      process.once("SIGTERM", shutdown);
-      process.once("SIGINT", shutdown);
-
       log.info({ port: address.port }, "listening");
       resolve({ port: address.port, close });
     });

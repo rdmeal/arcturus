@@ -18,15 +18,12 @@ const address = z.object({ port: z.number() });
 
 const logLine = z.object({ msg: z.string(), port: z.number().optional() });
 
-/** Spawns the fixture server and resolves once it logs `listening`. */
-const startFixture = async ({
-  shutdownTimeoutMs,
-  fails = "nothing",
-}: {
-  shutdownTimeoutMs: number;
-  fails?: "nothing" | "worker" | "onClose";
-}) => {
-  const child = spawn(process.execPath, [fixture, String(shutdownTimeoutMs), fails], {
+/** Spawns the fixture server, collecting the message of every line it logs, in order. */
+const spawnFixture = (
+  args: string[],
+  onLine: (entry: z.infer<typeof logLine>) => void = () => {},
+) => {
+  const child = spawn(process.execPath, [fixture, ...args], {
     stdio: ["ignore", "pipe", "inherit"],
   });
   onTestFinished(() => {
@@ -39,29 +36,51 @@ const startFixture = async ({
     });
   });
 
-  // Every log message the fixture writes, in order.
   const messages: string[] = [];
-  const port = await new Promise<number>((resolve, reject) => {
-    let partial = "";
-    child.stdout.on("data", (chunk) => {
-      const lines = (partial + String(chunk)).split("\n");
-      partial = lines.pop() ?? "";
-      for (const line of lines) {
-        const entry = logLine.safeParse(JSON.parse(line));
-        if (entry.success) {
-          messages.push(entry.data.msg);
-          if (entry.data.msg === "listening" && entry.data.port !== undefined) {
-            resolve(entry.data.port);
-          }
-        }
+  let partial = "";
+  child.stdout.on("data", (chunk) => {
+    const lines = (partial + String(chunk)).split("\n");
+    partial = lines.pop() ?? "";
+    for (const line of lines) {
+      const entry = logLine.safeParse(JSON.parse(line));
+      if (entry.success) {
+        messages.push(entry.data.msg);
+        onLine(entry.data);
       }
-    });
-    child.once("exit", () => {
-      reject(new Error("The fixture exited before it was listening"));
-    });
+    }
   });
 
+  return { child, exited, messages };
+};
+
+/** Spawns the fixture server and resolves once it logs `listening`. */
+const startFixture = async ({
+  shutdownTimeoutMs,
+  fails = "nothing",
+}: {
+  shutdownTimeoutMs: number;
+  fails?: "nothing" | "worker" | "onClose";
+}) => {
+  const listening = Promise.withResolvers<number>();
+  const { child, exited, messages } = spawnFixture([String(shutdownTimeoutMs), fails], (entry) => {
+    if (entry.msg === "listening" && entry.port !== undefined) {
+      listening.resolve(entry.port);
+    }
+  });
+  child.once("exit", () => {
+    listening.reject(new Error("The fixture exited before it was listening"));
+  });
+  const port = await listening.promise;
+
   return { child, port, url: `http://127.0.0.1:${port}`, exited, messages };
+};
+
+/** Spawns the fixture server, for one that may never be listening, and resolves once it exits. */
+const runFixtureToExit = async (args: string[]) => {
+  const { child, exited, messages } = spawnFixture(args);
+  // `exit` can come before the last of stdout has been read.
+  const [{ code, signal }] = await Promise.all([exited, once(child.stdout, "close")]);
+  return { code, signal, messages };
 };
 
 /** A port that another server is listening on until the test ends. */
@@ -139,6 +158,14 @@ describe("startServer", () => {
 
     const { code } = await exited;
     expect(code).toBe(0);
+  });
+
+  test("shuts down the same way when a signal arrives before the server is listening", async () => {
+    const { code, messages } = await runFixtureToExit(["1000", "nothing", "signal-before-listen"]);
+
+    expect(code).toBe(0);
+    expect(messages.indexOf("worker stopped")).toBeGreaterThan(-1);
+    expect(messages.indexOf("onClose ran")).toBeGreaterThan(messages.indexOf("worker stopped"));
   });
 
   test("onClose runs after the server has closed", async () => {
