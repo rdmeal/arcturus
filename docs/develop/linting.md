@@ -13,7 +13,7 @@ How lint works in this repository, and how to silence it when you must. Code is 
 
 ## The rule set
 
-Lint is strict, in code and tests alike: see [Lint with Oxlint's strict categories, plus named picks](../adr/0047-lint-with-strict-categories-and-named-picks.md).
+Lint is strict, in code and tests alike: see [Lint strictly with Oxlint's categories, relaxing tests only where a rule doesn't fit](../adr/0056-lint-strictly-relaxing-tests-only-where-a-rule-doesnt-fit.md).
 
 - **Categories:** Oxlint's `correctness`, `suspicious`, `pedantic` and `perf` are on, as errors. `style`, `restriction` and `nursery` are off as categories, because their rules contradict each other or aren't stable.
 - **Plugins:** `unicorn`, `typescript`, `oxc`, `vitest`, `import`, `node` and `promise`.
@@ -25,6 +25,7 @@ Lint is strict, in code and tests alike: see [Lint with Oxlint's strict categori
 Exceptions are few:
 
 - **Test-only files** turn off `no-magic-numbers`, because a test's numbers are its data.
+- **Test files** (`*.test.ts`) also turn off `max-lines`, because a test file grows with its subject's behaviour and the subject's own size is linted. Other test-only code, such as the harness, keeps it. A test file mirrors its subject and splits only when the subject does (see [Service API tests](../patterns/service-api-test.md) rule 1 and [Child-process tests](../patterns/child-process-test.md) rule 9).
 - **`tools/`** turns off `no-console`, because its scripts write to the terminal.
 - **`vite.config.ts` and the lint plugin's entry point** may use a default export, because their tools read it.
 - **Everything else is a disable comment** with its reason (see below). The common one: a Hono route builder (`health`, `createApp`, each `<slice>Route` and area router) disables `typescript/explicit-module-boundary-types`, because a Hono app's type is its routes, inferred so the RPC client follows them.

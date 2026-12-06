@@ -22,7 +22,7 @@ A service's behaviour is tested through its own API, in-process, against the rea
 
 ### Where tests live
 
-1. An API test sits in its slice's folder, as `src/<area>/<slice>/<slice>.test.ts`. A unit test sits next to the function it tests, as `<file>.test.ts`.
+1. An API test sits in its slice's folder, as `src/<area>/<slice>/<slice>.test.ts`. A unit test sits next to the function it tests, as `<file>.test.ts`. A subject's tests stay in its one file, however long it grows, and split only when the subject splits (a slice into two slices, a file into two files).
 2. Test-only code lives only in `*.test.ts` files, in `src/test/`, in `*.handlers.ts` files (see [Service endpoint mocks](./service-endpoint-mock.md)), or in `packages/service-testing` and `packages/test-database`. A service's factories go in `src/test/factories/`, and its arrange helpers in `src/test/arrange.ts`. The shared harness, with the fixtures and the MSW server set-up, is `packages/service-testing`, a dev dependency of every service. It builds on `packages/test-database`, which runs the tests' Postgres and gives each test its own database.
 3. Production code never imports test-only code, `@arcturus/service-testing`, `@arcturus/test-database`, `msw`, `fishery` or `@testcontainers/*`. A [lint rule](../develop/linting.md#guard-rails) enforces this, and test libraries are only ever `devDependencies`.
 
@@ -90,6 +90,7 @@ A service's behaviour is tested through its own API, in-process, against the rea
 
 ## Related
 
+- [Lint strictly with Oxlint's categories, relaxing tests only where a rule doesn't fit](../adr/0056-lint-strictly-relaxing-tests-only-where-a-rule-doesnt-fit.md): why a test file isn't split by its length.
 - [Run jobs explicitly in service API tests](../adr/0054-run-jobs-explicitly-in-service-api-tests.md)
 - [Test services mostly through their API, in-process](../adr/0032-test-services-through-their-api.md)
 - [Give every test a fresh database from a migrated template](../adr/0035-give-every-test-a-fresh-database-from-a-template.md)

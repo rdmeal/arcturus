@@ -86,7 +86,7 @@ export default defineConfig({
   fmt: {
     ignorePatterns,
     sortPackageJson: true,
-    // Replaces Oxlint's `sort-imports`, which stays off (ADR 0047).
+    // Replaces Oxlint's `sort-imports`, which stays off (ADR 0056).
     sortImports: true,
   },
   lint: {
@@ -94,7 +94,7 @@ export default defineConfig({
     // Listing plugins replaces Oxlint's defaults, so they are listed too.
     plugins: ["unicorn", "typescript", "oxc", "vitest", "import", "node", "promise"],
     jsPlugins: ["./tools/lint-rules/src/index.ts"],
-    // `style`, `restriction` and `nursery` stay off as categories; their rules are picked by name (ADR 0047).
+    // `style`, `restriction` and `nursery` stay off as categories; their rules are picked by name (ADR 0056).
     categories: { correctness: "error", suspicious: "error", pedantic: "error", perf: "error" },
     rules: {
       "arcturus/disable-needs-reason": "error",
@@ -102,6 +102,8 @@ export default defineConfig({
       "typescript/prefer-readonly-parameter-types": "off",
       // Test `describe` blocks grow long by design; function size is judged in review.
       "eslint/max-lines-per-function": "off",
+      // The limit measures code, so documenting a file never pushes it towards a split.
+      "eslint/max-lines": ["error", { skipBlankLines: true, skipComments: true }],
       // Picked from `restriction`:
       // `any` switches off type checking for everything it touches.
       "typescript/no-explicit-any": "error",
@@ -185,9 +187,15 @@ export default defineConfig({
           ],
           "vitest/no-hooks": "error",
           "vitest/no-restricted-matchers": ["error", snapshotMatcherBans],
-          // A test's numbers are its data (ADR 0047).
+          // A test's numbers are its data (ADR 0056).
           "eslint/no-magic-numbers": "off",
         },
+      },
+      {
+        // Test files only: test-only modules, such as the harness, are sized like production code.
+        files: ["**/*.test.ts"],
+        // A test file grows with its subject's behaviour; the subject's own size is linted (ADR 0056).
+        rules: { "eslint/max-lines": "off" },
       },
       {
         // validateRequest is the one place that wraps zod-validator.

@@ -1,9 +1,10 @@
 ---
 type: adr
-status: accepted
-date: 2026-11-23
+status: superseded
+date: 2026-12-06
 summary: Turn on Oxlint's correctness, suspicious, pedantic and perf categories as errors, with the import, node and promise plugins, and add restriction and style rules only as named picks with a reason each, so code, tests included, is linted strictly from the start.
 tags: [tooling]
+superseded-by: ./0056-lint-strictly-relaxing-tests-only-where-a-rule-doesnt-fit.md
 ---
 
 # Lint with Oxlint's strict categories, plus named picks
