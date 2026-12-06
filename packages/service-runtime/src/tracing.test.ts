@@ -3,6 +3,7 @@ import type { ReadableSpan } from "@opentelemetry/sdk-trace";
 import { ATTR_HTTP_ROUTE } from "@opentelemetry/semantic-conventions";
 import { describe, expect, test } from "vite-plus/test";
 
+import { silenceLog } from "../test/capture-log.ts";
 import { serveApp } from "../test/serve-app.ts";
 import { parentOf, recordSpans, spanNamed } from "../test/span-recorder.ts";
 import { withContextFields } from "./context.ts";
@@ -11,6 +12,7 @@ import { annotate, createServiceApp, withSpan } from "./index.ts";
 describe("the span recorder", () => {
   test("records a served request's server span and its fetch's client span", async () => {
     const spans = recordSpans();
+    silenceLog();
     const baseUrl = await serveApp(createServiceApp());
 
     await fetch(`${baseUrl}/health/live`);
@@ -27,6 +29,7 @@ const serverSpans = (spans: ReadableSpan[]) =>
 describe("server spans", () => {
   test("a server span is named after the matched route, with http.route set", async () => {
     const spans = recordSpans();
+    silenceLog();
     const app = createServiceApp().get("/things/:thingId", (c) => c.text("a thing"));
     const baseUrl = await serveApp(app);
 
@@ -39,6 +42,7 @@ describe("server spans", () => {
 
   test("an unmatched request's span keeps its name and has no http.route", async () => {
     const spans = recordSpans();
+    silenceLog();
     const baseUrl = await serveApp(createServiceApp());
 
     await fetch(`${baseUrl}/nowhere`);

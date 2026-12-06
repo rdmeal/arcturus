@@ -24,6 +24,7 @@ const callPayload = z.object({ count: z.number() });
 describe("job spans", () => {
   test("a request, the job it queues and the request the job makes are one trace", async () => {
     const spans = recordSpans();
+    silenceLog();
     const { db, connectionString } = await openJobDatabase();
     const target = { baseUrl: "" };
     const callTask = defineTask("testing.call", callPayload, async () => {
