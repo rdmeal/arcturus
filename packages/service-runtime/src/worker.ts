@@ -64,6 +64,8 @@ export interface Worker {
    * back to the queue to retry after their backoff, while their code carries on.
    */
   readonly stop: (options?: { gracePeriodMs?: number }) => Promise<void>;
+  /** True once `stop()` has released a job, whose code may still be running. */
+  readonly hasReleasedJobs?: () => boolean;
 }
 
 const defaultConcurrency = 5;
@@ -81,6 +83,7 @@ export const startWorker = async (options: {
     max: Math.max(defaultPoolSize, concurrency + spareConnections),
   });
   let released = false;
+  let releasedJobs = 0;
   const logger = createWorkerLogger(() => released);
   try {
     await runMigrations({ pgPool: pool, logger });
@@ -152,6 +155,7 @@ export const startWorker = async (options: {
       const { forceFailedJobs } = await workerPool.forcefulShutdown(
         "still running when the service shut down",
       );
+      releasedJobs += forceFailedJobs.length;
       for (const job of forceFailedJobs) {
         markReleased(job.id);
         log.warn(
@@ -174,6 +178,7 @@ export const startWorker = async (options: {
   };
   return Object.freeze({
     isRunning: () => running,
+    hasReleasedJobs: () => releasedJobs > 0,
     stop: ({ gracePeriodMs = defaultJobGracePeriodMs } = {}) => {
       running = false;
       stopping ??= stopAndClose(gracePeriodMs);
