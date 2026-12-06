@@ -28,6 +28,7 @@ Some behaviour only shows in a real process: how it handles a signal, the code i
 6. Register `onTestFinished(() => child.kill('SIGKILL'))` as soon as the child is spawned, so no process outlives its test. Never use `beforeEach`, `afterEach` or the other hooks.
 7. Keep the fixture's timeouts short (a few hundred milliseconds), and size slow requests against them. Assert on elapsed time only with a generous bound, several times the timeout, so a slow CI runner doesn't make the test flaky.
 8. Assert on what a caller of the process sees: responses, refused connections and the exit code. Don't assert on log lines beyond reading the port.
+9. Name the test file after the module whose behaviour it observes, next to it in `src` (`server.test.ts` for `startServer`). Keep a module's child-process tests in that one file however long it grows, and split them only when the module splits. Two fixtures for one module share the file, and its one `startFixture` (rule 5) takes the fixture to run.
 
 ## Exemplar
 
@@ -35,6 +36,7 @@ Some behaviour only shows in a real process: how it handles a signal, the code i
 
 ## Related
 
+- [Lint tests strictly, except where a rule's purpose doesn't fit them](../adr/0056-lint-tests-strictly-except-where-a-rule-doesnt-fit.md): why a test file isn't split by its length.
 - [Test services mostly through their API, in-process](../adr/0032-test-services-through-their-api.md): why lifecycle behaviour is tested separately from services.
 - [Code principles](../develop/code-principles.md): rule 30 (test behaviour, not implementation).
 - [Service API tests](./service-api-test.md)
