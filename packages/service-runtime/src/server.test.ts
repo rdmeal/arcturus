@@ -137,8 +137,6 @@ const startFixture = async ({
   };
 };
 
-/** A port that another server is listening on until the test ends. */
-
 describe("startServer", () => {
   test("answers /health/live and /health/ready on a running server", async () => {
     const { url } = await startFixture({
