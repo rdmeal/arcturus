@@ -46,6 +46,5 @@ if (signalBeforeListen) {
   // process at once.
   process.emit("SIGTERM", "SIGTERM");
 }
-await starting.catch((error: unknown) => {
-  log.info({ err: error }, "startServer rejected");
-});
+// Not caught, as in a service's `main.ts`.
+await starting;

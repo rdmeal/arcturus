@@ -48,6 +48,5 @@ if (mode === "signal-before-listen") {
   // As in `server.ts`: a real SIGTERM can't be timed to arrive before listening.
   process.emit("SIGTERM", "SIGTERM");
 }
-await starting.catch((error: unknown) => {
-  log.info({ err: error }, "startServer rejected");
-});
+// Not caught, as in a service's `main.ts`.
+await starting;

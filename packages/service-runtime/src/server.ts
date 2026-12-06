@@ -10,15 +10,16 @@ const idleSweepIntervalMs = 20;
 
 /**
  * Serves `app`, resolving once it is listening. On SIGTERM or SIGINT, from the
- * moment it is called, it shuts down gracefully, so the process exits 0 once nothing is left running, or it
- * exits 1 if that outlasts `shutdownTimeoutMs`. `worker` is stopped while the
+ * moment it is called, it shuts down gracefully, so the process exits 0 once
+ * nothing is left running, or it exits 1 if that outlasts `shutdownTimeoutMs`. `worker` is stopped while the
  * server drains its requests, and its jobs get `jobGracePeriodMs` to finish.
  * Any still running then are released, and once shutdown has finished, the
  * process exits at once, so their code stops running.
  * `onClose` runs once both have finished, to release what requests and jobs
  * used, such as the database pool. If the server can't listen, both are closed
- * the same way, and it rejects. It also rejects if a signal shuts it down
- * before it is listening.
+ * the same way, and it rejects. If a signal shuts it down before it is
+ * listening, it resolves to nothing, because that is a clean stop, not a
+ * failure for the caller to handle.
  */
 export const startServer = (options: {
   app: { fetch: (req: Request) => Response | Promise<Response> };
@@ -28,7 +29,7 @@ export const startServer = (options: {
   jobGracePeriodMs?: number;
   worker?: Worker;
   onClose?: () => Promise<void>;
-}): Promise<{ port: number; close: () => Promise<void> }> => {
+}): Promise<{ port: number; close: () => Promise<void> } | void> => {
   const {
     app,
     port,
@@ -68,8 +69,8 @@ export const startServer = (options: {
     }
   };
 
-  // Rejects the start, until the server is listening.
-  let rejectStart: ((error: Error) => void) | undefined;
+  // Ends the start without a server, until the server is listening.
+  let endStart: (() => void) | undefined;
   let closing: Promise<void> | undefined;
   const close = () => {
     closing ??= (async () => {
@@ -88,7 +89,7 @@ export const startServer = (options: {
       await Promise.all([stopped, stopWorker()]);
       clearInterval(sweep);
       await runOnClose();
-      rejectStart?.(new Error("The server shut down before it was listening"));
+      endStart?.();
     })();
     return closing;
   };
@@ -117,7 +118,9 @@ export const startServer = (options: {
   process.once("SIGINT", shutdown);
 
   return new Promise((resolve, reject) => {
-    rejectStart = reject;
+    endStart = () => {
+      resolve();
+    };
     const fail = async (error: Error) => {
       process.off("SIGTERM", shutdown);
       process.off("SIGINT", shutdown);
@@ -131,7 +134,7 @@ export const startServer = (options: {
     server.once("error", onError);
     server.listen(port, () => {
       server.off("error", onError);
-      rejectStart = undefined;
+      endStart = undefined;
       const address = server.address();
       if (address === null || typeof address === "string") {
         reject(new Error(`Expected a TCP address, got ${String(address)}`));
