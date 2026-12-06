@@ -3,20 +3,29 @@ import type { TaskList } from "graphile-worker";
 import { Pool } from "pg";
 
 import { log } from "./log.ts";
+import { markReleased } from "./released-jobs.ts";
 
 // graphile-worker logs every job it runs at info, so its info lines go to debug.
 const workerLogLevels = { error: "error", warning: "warn", info: "debug", debug: "debug" } as const;
 
 /**
- * graphile-worker's logger, writing to `log`. Of the data on a line it keeps only
- * the error, because the rest can hold a job, and so its payload.
+ * A graphile-worker logger, writing to `log`. Of the data on a line it keeps
+ * only the error, because the rest can hold a job, and so its payload. Once
+ * `hasReleased()` is true, its errors and warnings go to debug: they come from
+ * jobs being released and their code carrying on, and each release is already
+ * logged as a warning.
  */
-export const workerLogger = new Logger(() => (level, message, meta) => {
-  // `createTaskList` has already logged a failed attempt, with the job's fields.
-  const pinoLevel = meta?.["failure"] === true ? "debug" : workerLogLevels[level];
-  const err = meta?.["error"] ?? meta?.["fatalError"];
-  log[pinoLevel]({ component: "graphile-worker", err }, message);
-});
+const createWorkerLogger = (hasReleased: () => boolean): Logger =>
+  new Logger(() => (level, message, meta) => {
+    // `createTaskList` has already logged a failed attempt, with the job's fields.
+    const quiet = meta?.["failure"] === true || (hasReleased() && level !== "info");
+    const pinoLevel = quiet ? "debug" : workerLogLevels[level];
+    const err = meta?.["error"] ?? meta?.["fatalError"];
+    log[pinoLevel]({ component: "graphile-worker", err }, message);
+  });
+
+/** graphile-worker's logger, writing to `log`, for code that runs jobs without `startWorker`. */
+export const workerLogger = createWorkerLogger(() => false);
 
 const defaultPoolSize = 10;
 
@@ -71,8 +80,10 @@ export const startWorker = async (options: {
   const pool = openWorkerPool(options.connectionString, {
     max: Math.max(defaultPoolSize, concurrency + spareConnections),
   });
+  let released = false;
+  const logger = createWorkerLogger(() => released);
   try {
-    await runMigrations({ pgPool: pool, logger: workerLogger });
+    await runMigrations({ pgPool: pool, logger });
   } catch (error) {
     await pool.end();
     throw error;
@@ -83,7 +94,7 @@ export const startWorker = async (options: {
   const workerPool = runTaskList(
     {
       concurrency,
-      logger: workerLogger,
+      logger,
       // The service's own shutdown stops the worker, before it ends the pool.
       noHandleSignals: true,
       // Without batching, graphile-worker records a finished job without
@@ -136,8 +147,18 @@ export const startWorker = async (options: {
       throw first.error;
     }
     if (first.outcome === "grace ended") {
+      released = true;
       // Fails the jobs still running, which unlocks them with their attempt counted.
-      await workerPool.forcefulShutdown("still running when the service shut down");
+      const { forceFailedJobs } = await workerPool.forcefulShutdown(
+        "still running when the service shut down",
+      );
+      for (const job of forceFailedJobs) {
+        markReleased(job.id);
+        log.warn(
+          { jobId: job.id, taskName: job.task_identifier, attempt: job.attempts },
+          "a job still running at shutdown was released to retry",
+        );
+      }
     }
   };
   const stopAndClose = async (gracePeriodMs: number) => {

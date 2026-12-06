@@ -5,6 +5,7 @@ import type { z } from "zod";
 import { annotate, withContextFields } from "./context.ts";
 import { DomainError } from "./domain-error.ts";
 import { log } from "./log.ts";
+import { isReleased } from "./released-jobs.ts";
 import { sql } from "./sql.ts";
 
 export type { TaskList } from "graphile-worker";
@@ -62,6 +63,12 @@ const runJob = <TDeps>({ task, deps, payload, helpers: { job } }: JobRun<TDeps>)
     try {
       await task.run(deps, payload);
     } catch (error) {
+      // Released at shutdown, so the worker has already logged it, and the
+      // failure of the code carrying on no longer counts as the job's attempt.
+      if (isReleased(job.id)) {
+        log.debug({ err: error }, "a released job failed after its release");
+        throw error;
+      }
       // A domain error means the input can never succeed, so retrying is pointless.
       if (error instanceof DomainError) {
         log.warn({ err: error, code: error.code }, "job ended with a domain error");

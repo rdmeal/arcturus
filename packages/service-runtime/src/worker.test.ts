@@ -8,13 +8,21 @@ import { openJobDatabase } from "../test/job-database.ts";
 import { addJob, createTaskList, defineTask, sql, startWorker } from "./index.ts";
 import type { Database } from "./index.ts";
 
+const WARN = 40;
 const ERROR = 50;
+
+const isWarningOrWorse = (record: Record<string, unknown>) =>
+  z.number().parse(record["level"]) >= WARN;
 
 const countTask = (handler: (deps: unknown, payload: { count: number }) => Promise<void>) =>
   defineTask("testing.count", z.object({ count: z.number() }), handler);
 
-const waitTask = (handler: (deps: unknown, payload: { ms: number }) => Promise<void>) =>
-  defineTask("testing.wait", z.object({ ms: z.number() }), handler);
+const waitTask = (
+  handler: (deps: unknown, payload: { ms: number; marker: string }) => Promise<void>,
+) => defineTask("testing.wait", z.object({ ms: z.number(), marker: z.string() }), handler);
+
+// Put in every wait job's payload, to show the payload is never logged.
+const payloadMarker = "payload-marker-7f3a";
 
 const jobRow = z.object({
   attempts: z.number(),
@@ -48,20 +56,34 @@ const listeningConnections = (db: Database) =>
 // graphile-worker fails every worker of a pool with no tasks.
 const idleTaskList = () => createTaskList([countTask(() => Promise.resolve())], {});
 
-/** A worker running one wait job, resolving once the job has started. */
-const startWaitJob = async (db: Database, connectionString: string, ms: number) => {
+/**
+ * A worker running one wait job, resolving once the job has started. The job
+ * waits `ms`, or, given `failWhen`, waits for it and then throws.
+ */
+const startWaitJob = async (
+  db: Database,
+  connectionString: string,
+  { ms, failWhen }: { ms: number; failWhen?: Promise<unknown> },
+) => {
   const started = Promise.withResolvers<true>();
+  const failing = Promise.withResolvers<true>();
   let runs = 0;
   const task = waitTask(async (_deps, payload) => {
     runs += 1;
     started.resolve(true);
-    await sleep(payload.ms);
+    if (failWhen === undefined) {
+      await sleep(payload.ms);
+      return;
+    }
+    await failWhen;
+    failing.resolve(true);
+    throw new Error("the released job failed afterwards");
   });
-  await db.transaction((connection) => addJob(connection, task, { ms }));
+  await db.transaction((connection) => addJob(connection, task, { ms, marker: payloadMarker }));
   const worker = await startWorker({ connectionString, taskList: createTaskList([task], {}) });
   onTestFinished(() => worker.stop());
   await started.promise;
-  return { worker, runs: () => runs };
+  return { worker, runs: () => runs, failing: failing.promise };
 };
 
 describe("startWorker", () => {
@@ -159,7 +181,7 @@ describe("startWorker", () => {
 
   test("a job that finishes within the grace period completes, and doesn't run again", async () => {
     const { db, connectionString } = await openJobDatabase();
-    const { worker, runs } = await startWaitJob(db, connectionString, 100);
+    const { worker, runs } = await startWaitJob(db, connectionString, { ms: 100 });
 
     await worker.stop({ gracePeriodMs: 2000 });
 
@@ -171,7 +193,7 @@ describe("startWorker", () => {
     const { db, connectionString } = await openJobDatabase();
     silenceLog();
     // The job's code carries on after it is released, until the test process exits.
-    const { worker } = await startWaitJob(db, connectionString, 60_000);
+    const { worker } = await startWaitJob(db, connectionString, { ms: 60_000 });
 
     await worker.stop({ gracePeriodMs: 200 });
 
@@ -186,7 +208,7 @@ describe("startWorker", () => {
   test("stopping with a job past its grace period resolves, and closes the pool", async () => {
     const { db, connectionString } = await openJobDatabase();
     silenceLog();
-    const { worker } = await startWaitJob(db, connectionString, 60_000);
+    const { worker } = await startWaitJob(db, connectionString, { ms: 60_000 });
     expect(await listeningConnections(db)).toBe(1);
     const stoppedAt = Date.now();
 
@@ -198,6 +220,45 @@ describe("startWorker", () => {
     await vi.waitFor(async () => {
       expect(await listeningConnections(db)).toBe(0);
     });
+  });
+
+  test("a released job is logged once, as a warning, with its job's fields and without its payload", async () => {
+    const { db, connectionString } = await openJobDatabase();
+    const records = captureLog();
+    const { worker } = await startWaitJob(db, connectionString, { ms: 60_000 });
+
+    await worker.stop({ gracePeriodMs: 200 });
+
+    const released = records().filter((record) => record.level === WARN);
+    expect(released).toMatchObject([
+      {
+        msg: "a job still running at shutdown was released to retry",
+        taskName: "testing.wait",
+        attempt: 1,
+      },
+    ]);
+    expect(typeof released[0]?.["jobId"]).toBe("string");
+    expect(JSON.stringify(records())).not.toContain(payloadMarker);
+  });
+
+  test("releasing a job logs nothing at error, even when the released job's code fails afterwards", async () => {
+    const { db, connectionString } = await openJobDatabase();
+    const records = captureLog();
+    const released = Promise.withResolvers<true>();
+    const { worker, failing } = await startWaitJob(db, connectionString, {
+      ms: 60_000,
+      failWhen: released.promise,
+    });
+
+    await worker.stop({ gracePeriodMs: 200 });
+    released.resolve(true);
+    await failing;
+    // Time for graphile-worker to log the failure of a job it has released.
+    await sleep(200);
+
+    expect(records().filter((record) => isWarningOrWorse(record))).toMatchObject([
+      { level: WARN, msg: "a job still running at shutdown was released to retry" },
+    ]);
   });
 
   test("a worker that is stopped isn't logged as an error", async () => {

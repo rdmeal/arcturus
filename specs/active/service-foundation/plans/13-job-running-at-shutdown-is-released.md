@@ -55,7 +55,7 @@ Implements [ticket 13](../tickets/13-job-running-at-shutdown-is-released.md), pa
   - **Explore and record:** in the outlasting test, let the task's code carry on and make a query after the stop (on `db`, the Slonik database from `openJobDatabase`, kept open), then let it throw. Capture the log (`captureLog`) and record in the Notes, dated: what graphile-worker logs during `kill()`, whether `runner.promise` rejects, what `createTaskList` logs when the released job's code fails afterwards, and whether anything is thrown outside a handler. Don't assert on log lines in this step; step 3 does.
   - **Check:** `vp check`, then `! vp test packages/service-runtime/src/worker.test.ts`.
 
-- [ ] **3. Log a released job once, as a warning, without its payload**
+- [~] **3. Log a released job once, as a warning, without its payload**
   - **Goal:** each job that is released is logged exactly once, at `warn`, with `jobId`, `taskName` and `attempt` and without its payload. graphile-worker's errors during the release, and the released job's own late failure, are logged only at `debug`. The build stays green.
   - **Files:**
     - `packages/service-runtime/src/released-jobs.ts` (new, internal): `markReleased(jobId: string): void` and `isReleased(jobId: string): boolean`, over a module-level `Set`.
