@@ -20,6 +20,8 @@ const starting = startServer({
   app,
   port: 0,
   shutdownTimeoutMs,
+  // Its fake worker doesn't use it, but it must be shorter than the time limit.
+  jobGracePeriodMs: shutdownTimeoutMs / 2,
   worker: {
     isRunning: () => true,
     stop: () => {
