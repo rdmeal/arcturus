@@ -126,18 +126,18 @@ Implements [ticket 09](../tickets/09-a-messages-trace-shows-in-grafana.md), part
 
 **11. Acceptance criteria**, checked at the test boundary:
 
-- [ ] `vp run infra:up` starts otel-lgtm, digest-pinned, with Grafana on port 3300 and OTLP on 4317 and 4318. `infra:up` still waits only for Postgres: proven by step 9's check and `compose.yaml`.
-- [ ] Manual check, recorded in the pull request: with `vp run dev` running, sending one message produces a single trace in Grafana with the request, queries, the job, the outbound `fetch` and the inbox request, with log lines linked: the developer runs it and records it in the PR.
-- [ ] Server spans are named after the matched route, with `http.route` set: proven by `a server span is named after the matched route, with http.route set` in `packages/service-runtime/src/tracing.test.ts`.
-- [ ] Metrics are off unless `OTEL_METRICS_EXPORTER` is set, without the service writing to `process.env`: proven by `metrics are off unless OTEL_METRICS_EXPORTER is set` in `packages/service-runtime/src/metric-readers.test.ts`.
-- [ ] The runtime's own tests, using an in-memory span exporter, show that:
-  - [ ] HTTP → job → HTTP is one trace: proven by `a request, the job it queues and the request the job makes are one trace` in `packages/service-runtime/src/job-tracing.test.ts`;
-  - [ ] a `newTrace` job starts a new trace with a link to its cause: proven by `a newTrace job starts a new trace linked to its cause` in `job-tracing.test.ts`;
-  - [ ] retries appear as sibling spans: proven by `a job's retries are sibling spans` in `job-tracing.test.ts`;
-  - [ ] annotated fields reach the span: proven by `annotated fields reach the active span` in `tracing.test.ts` and `annotated fields reach the job's span` in `job-tracing.test.ts`.
-- [ ] No payload schema can define the reserved trace key, and handlers never see it: proven by `a payload schema that defines _trace is refused` and `a handler never sees _trace, even with a strict schema` in `packages/service-runtime/src/jobs.test.ts`.
-- [ ] Telemetry is flushed last at shutdown: proven by `telemetry is flushed after onClose` and `telemetry is flushed before the exit that follows released jobs` in `packages/service-runtime/src/server.test.ts`.
-- [ ] The local development guide says where to open Grafana and where to find traces and logs: `docs/develop/local-development.md`, step 10.
+- [~] `vp run infra:up` starts otel-lgtm, digest-pinned, with Grafana on port 3300 and OTLP on 4317 and 4318. `infra:up` still waits only for Postgres: proven by step 9's check and `compose.yaml`.
+- [~] Manual check, recorded in the pull request: with `vp run dev` running, sending one message produces a single trace in Grafana with the request, queries, the job, the outbound `fetch` and the inbox request, with log lines linked: the developer runs it and records it in the PR.
+- [~] Server spans are named after the matched route, with `http.route` set: proven by `a server span is named after the matched route, with http.route set` in `packages/service-runtime/src/tracing.test.ts`.
+- [~] Metrics are off unless `OTEL_METRICS_EXPORTER` is set, without the service writing to `process.env`: proven by `metrics are off unless OTEL_METRICS_EXPORTER is set` in `packages/service-runtime/src/metric-readers.test.ts`.
+- [~] The runtime's own tests, using an in-memory span exporter, show that:
+  - [~] HTTP → job → HTTP is one trace: proven by `a request, the job it queues and the request the job makes are one trace` in `packages/service-runtime/src/job-tracing.test.ts`;
+  - [~] a `newTrace` job starts a new trace with a link to its cause: proven by `a newTrace job starts a new trace linked to its cause` in `job-tracing.test.ts`;
+  - [~] retries appear as sibling spans: proven by `a job's retries are sibling spans` in `job-tracing.test.ts`;
+  - [~] annotated fields reach the span: proven by `annotated fields reach the active span` in `tracing.test.ts` and `annotated fields reach the job's span` in `job-tracing.test.ts`.
+- [~] No payload schema can define the reserved trace key, and handlers never see it: proven by `a payload schema that defines _trace is refused` and `a handler never sees _trace, even with a strict schema` in `packages/service-runtime/src/jobs.test.ts`.
+- [~] Telemetry is flushed last at shutdown: proven by `telemetry is flushed after onClose` and `telemetry is flushed before the exit that follows released jobs` in `packages/service-runtime/src/server.test.ts`.
+- [~] The local development guide says where to open Grafana and where to find traces and logs: `docs/develop/local-development.md`, step 10.
 
 ## Notes
 
