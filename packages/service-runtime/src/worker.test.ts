@@ -49,7 +49,10 @@ const listeningConnections = (db: Database) =>
     connection.oneFirst(sql.type(z.object({ count: z.number() }))`
       select count(*)::int as count
       from pg_stat_activity
-      where datname = current_database() and query like '%worker:migrate%'
+      where datname = current_database()
+        and query like '%worker:migrate%'
+        -- This query mentions it too.
+        and pid <> pg_backend_pid()
     `),
   );
 
