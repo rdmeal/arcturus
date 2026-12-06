@@ -1,4 +1,5 @@
-import { context, createContextKey } from "@opentelemetry/api";
+import { context, createContextKey, trace } from "@opentelemetry/api";
+import type { Attributes } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
 
 export type ContextFields = Record<string, string | number | boolean>;
@@ -24,8 +25,21 @@ const scopeFields = (): ContextFields | undefined => {
   return scope instanceof Scope ? scope.fields : undefined;
 };
 
-/** Adds fields to every later log line of the current request or job. Outside one, it does nothing. */
+/** Span attributes for context fields: `matchId` becomes `arcturus.match_id`. */
+export const spanAttributes = (fields: ContextFields): Attributes =>
+  Object.fromEntries(
+    Object.entries(fields).map(([name, value]) => [
+      `arcturus.${name.replaceAll(/[A-Z]/gu, (letter) => `_${letter.toLowerCase()}`)}`,
+      value,
+    ]),
+  );
+
+/**
+ * Adds fields to the active span and to every later log line of the current
+ * request or job. Outside a request or job, only the span gets them.
+ */
 export const annotate = (fields: ContextFields): void => {
+  trace.getActiveSpan()?.setAttributes(spanAttributes(fields));
   const current = scopeFields();
   if (current !== undefined) {
     Object.assign(current, fields);

@@ -50,12 +50,14 @@ A job is a slice whose entry point is a graphile-worker task instead of a route.
 - `services/example/src/messaging/send-message/handler.ts`, `sendMessage`: `addJob` with the task definition, inside the transaction that inserts the message.
 - `services/example/src/tasks.ts`, `tasks`: the task registry, which `services/example/src/main.ts` turns into the worker's task list.
 - `packages/service-runtime/src/worker.ts`, `startWorker`: the grace period and the release of jobs still running at shutdown (rule 17).
+- `packages/service-runtime/src/jobs.ts`, `addJob` and `defineTask`, and `packages/service-runtime/src/job-trace.ts`: the reserved `_trace` key, written by `addJob` and stripped before the payload is parsed, each attempt run in a span that continues the stored trace, and the linked new trace that `newTrace` starts (rules 11 and 12). No service queues a job with `newTrace` yet.
 
 ## Related
 
 - [Run background jobs with graphile-worker](../adr/0012-run-background-jobs-with-graphile-worker.md)
 - [Signal expected failures with thrown domain errors](../adr/0024-signal-expected-failures-with-thrown-domain-errors.md)
 - [Trace each decision through jobs as its own trace](../adr/0043-trace-each-decision-through-jobs-as-its-own-trace.md)
+- [Root a new-trace job in a producer span](../adr/0057-root-a-new-trace-job-in-a-producer-span.md)
 - [Code principles](../develop/code-principles.md): rule 8 (parse at the boundary): payloads are parsed when queued and again when run.
 - [Observability](./observability.md)
 - [Vertical slices](./vertical-slice.md)

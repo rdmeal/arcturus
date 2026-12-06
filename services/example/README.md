@@ -6,7 +6,7 @@ It's built like every service: see the [service composition root](../../docs/pat
 
 ## Running it
 
-Start Postgres first with `vp run infra:up`. Then, from the repository root, `vp run --filter @arcturus/example-service dev` migrates its database and starts it with file watching on port 3900, reading `.env.development`, which sets `DATABASE_URL` to its local database and `DELIVERY_URL` to its own inbox. The job worker runs in the same process. The `start` script starts it without migrating or watching.
+Start Postgres first with `vp run infra:up`. Then, from the repository root, `vp run --filter @arcturus/example-service dev` migrates its database and starts it with file watching on port 3900, reading `.env.development`, which sets `DATABASE_URL` to its local database and `DELIVERY_URL` to its own inbox. The job worker runs in the same process. The `start` script starts it without migrating or watching. Its traces and logs show in Grafana, as [Local development](../../docs/develop/local-development.md#traces-and-logs) describes.
 
 Its database scripts (`db:watch`, `db:reset`, `db:commit` and `db:uncommit`) are described in the [database migration](../../docs/patterns/database-migration.md) pattern.
 

@@ -43,7 +43,7 @@ Every service builds its dependencies by hand in one place, at startup, and pass
 ### Lifecycle and health
 
 16. The HTTP server and the job worker run in the same process, started from the same `main.ts`.
-17. Lifecycle comes from `packages/service-runtime`: starting the server, graceful shutdown on SIGTERM and SIGINT (stop accepting connections, drain requests in flight while the worker stops, giving its jobs a grace period and then releasing any still running, end the pool, then flush and shut down telemetry, all within a hard timeout), and the health endpoints, mounted by `createServiceApp()`. Services don't write their own. `service-runtime` doesn't load config; each service owns its schema.
+17. Lifecycle comes from `packages/service-runtime`: starting the server, graceful shutdown on SIGTERM and SIGINT (stop accepting connections, drain requests in flight while the worker stops, giving its jobs a grace period and then releasing any still running, end the pool, then flush and shut down telemetry, giving it at most 2 seconds so a collector that is down can't hold the shutdown up, all within a hard timeout), and the health endpoints, mounted by `createServiceApp()`. Services don't write their own. `service-runtime` doesn't load config; each service owns its schema.
 18. Every service exposes `/health/live`, which checks nothing and answers if the process is up, and `/health/ready`, which checks only the service's own database and worker. Neither checks other services, so one service going down never marks the others unready. Neither is exposed through the reverse proxy.
 19. A service without a database (most agent services) uses only the server, shutdown and health parts of `service-runtime`. Its readiness then checks nothing.
 20. A service with a database but no tasks has no `src/tasks.ts` and starts no worker: `createTaskList` takes only a non-empty list, and `startWorker` only a task list that `createTaskList` built ([Background jobs](./background-job.md) rule 4). Its `main.ts` passes no worker to `createServiceApp` or `startServer`, so its readiness checks only its database.
@@ -60,6 +60,8 @@ The example service, which is temporary:
 - `services/example/src/app.ts`, `Deps` and `createApp`: `Deps` with the config, the database, the clock, the inbox client and the worker, `TaskDeps`, which leaves out the worker because it can't start before its tasks exist, the app started from `createServiceApp({ db, worker })` with the `messaging` and `inbox` routers chained on, and `AppType`.
 - `services/example/src/main.ts`: `loadConfig()`, `configureLog`, `createDatabase`, `systemClock`, the inbox client, `startWorker` with the task list, `startServer` given the worker to stop and the pool to close through `onClose`, and a `ConfigError` logged as fatal.
 - `services/example/package.json`: the `dev` and `start` scripts with the telemetry `--import`.
+- `packages/service-runtime/src/telemetry.ts`: the telemetry entry point, which takes the service's name and version from its `package.json` (rule 21).
+- `packages/service-runtime/src/server.ts`, `startServer`: the shutdown order, with telemetry flushed last (rule 17).
 
 ## Related
 

@@ -11,7 +11,7 @@ raised-in: service-foundation 08
 
 When a service's process crashes or is killed while it's running a job, it runs no shutdown code, so the job stays locked. graphile-worker treats a lock as expired only after 4 hours, so the job, and any jobs queued behind it in a named queue, wait that long before they run again. A job that a live process is running must never be taken from it.
 
-Graceful shutdown is covered separately, by [ticket 13](../active/service-foundation/tickets/13-job-running-at-shutdown-is-released.md).
+Graceful shutdown is covered separately, by [ticket 13](../archive/service-foundation/tickets/13-job-running-at-shutdown-is-released.md).
 
 ## What we know
 

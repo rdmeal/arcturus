@@ -1,6 +1,5 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { createServer } from "node:http";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
@@ -9,6 +8,7 @@ import { z } from "zod";
 
 import { captureLog } from "../test/capture-log.ts";
 import { openJobDatabase } from "../test/job-database.ts";
+import { occupyPort } from "../test/occupy-port.ts";
 import { addJob, createServiceApp, defineTask, sql, startServer } from "./index.ts";
 import type { Database } from "./index.ts";
 
@@ -25,8 +25,6 @@ const ERROR = 50;
 const serviceShutdownTimeoutMs = 3000;
 const serviceJobGracePeriodMs = 300;
 
-const address = z.object({ port: z.number() });
-
 const logLine = z.object({ msg: z.string(), port: z.number().optional() });
 
 /** The `server` fixture's arguments. */
@@ -36,7 +34,7 @@ const serverArgs = ({
   mode = "normal",
 }: {
   shutdownTimeoutMs: number;
-  fails?: "nothing" | "worker" | "onClose";
+  fails?: "nothing" | "worker" | "onClose" | "telemetry";
   mode?: "normal" | "signal-before-listen";
 }) => [String(shutdownTimeoutMs), fails, mode];
 
@@ -137,17 +135,6 @@ const startFixture = async ({
       return `http://127.0.0.1:${port}`;
     },
   };
-};
-
-/** A port that another server is listening on until the test ends. */
-const occupyPort = async (): Promise<number> => {
-  const other = createServer();
-  other.listen(0);
-  await once(other, "listening");
-  onTestFinished(() => {
-    other.close();
-  });
-  return address.parse(other.address()).port;
 };
 
 describe("startServer", () => {
@@ -258,9 +245,10 @@ describe("startServer", () => {
 
     const { code } = await exited;
     expect(code).toBe(0);
-    expect(messages.filter((msg) => msg !== "request completed").slice(-2)).toStrictEqual([
+    expect(messages.filter((msg) => msg !== "request completed").slice(-3)).toStrictEqual([
       "slow request finished",
       "onClose ran",
+      "telemetry flushed",
     ]);
   });
 
@@ -277,10 +265,11 @@ describe("startServer", () => {
 
     const { code } = await exited;
     expect(code).toBe(0);
-    expect(messages.filter((msg) => msg !== "request completed").slice(-3)).toStrictEqual([
+    expect(messages.filter((msg) => msg !== "request completed").slice(-4)).toStrictEqual([
       "worker stopped",
       "slow request finished",
       "onClose ran",
+      "telemetry flushed",
     ]);
   });
 
@@ -294,7 +283,11 @@ describe("startServer", () => {
 
     const { code } = await exited;
     expect(code).toBe(1);
-    expect(messages.slice(-2)).toStrictEqual(["the job worker failed to stop", "onClose ran"]);
+    expect(messages.slice(-3)).toStrictEqual([
+      "the job worker failed to stop",
+      "onClose ran",
+      "telemetry flushed",
+    ]);
   });
 
   test("logs an onClose that fails, and the exit code is 1", async () => {
@@ -307,7 +300,35 @@ describe("startServer", () => {
 
     const { code } = await exited;
     expect(code).toBe(1);
-    expect(messages.at(-1)).toBe("onClose failed");
+    expect(messages.slice(-2)).toStrictEqual(["onClose failed", "telemetry flushed"]);
+  });
+
+  test("a flush that outlasts its time limit is logged, and the process exits without waiting for it", async () => {
+    const { child, exited, messages } = await startFixture({
+      fixture: "server",
+      args: serverArgs({ shutdownTimeoutMs: 6000, fails: "telemetry" }),
+    });
+
+    const signalledAt = Date.now();
+    child.kill("SIGTERM");
+
+    const { code } = await exited;
+    expect(code).toBe(0);
+    expect(Date.now() - signalledAt).toBeLessThan(4000);
+    expect(messages.slice(-2)).toStrictEqual(["onClose ran", "telemetry wasn't sent in time"]);
+  });
+
+  test("telemetry is flushed after onClose", async () => {
+    const { child, exited, messages } = await startFixture({
+      fixture: "server",
+      args: serverArgs({ shutdownTimeoutMs: 1000 }),
+    });
+
+    child.kill("SIGTERM");
+
+    const { code } = await exited;
+    expect(code).toBe(0);
+    expect(messages.slice(-2)).toStrictEqual(["onClose ran", "telemetry flushed"]);
   });
 
   test("stops the worker, runs onClose and rejects when the port is in use", async () => {
@@ -385,6 +406,23 @@ describe("startServer", () => {
     expect(Date.now() - signalledAt).toBeLessThan(serviceShutdownTimeoutMs);
     expect(messages).toContain("onClose ran");
     expect(await jobRows(db)).toStrictEqual([{ attempts: 1, lockedAt: null }]);
+  });
+
+  test("telemetry is flushed before the exit that follows released jobs", async () => {
+    const { db, connectionString } = await openJobDatabase();
+    await queueLongJob(db);
+    const { child, exited, messages } = await startFixture({
+      fixture: "service",
+      args: serviceArgs({ connectionString }),
+      waitFor: ["listening", "job started"],
+    });
+
+    child.kill("SIGTERM");
+    const { code } = await exited;
+
+    expect(code).toBe(0);
+    expect(await jobRows(db)).toStrictEqual([{ attempts: 1, lockedAt: null }]);
+    expect(messages.slice(-2)).toStrictEqual(["onClose ran", "telemetry flushed"]);
   });
 
   test("a signal before the server is listening releases a running job the same way", async () => {

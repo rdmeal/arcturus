@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { getRequestListener } from "@hono/node-server";
 
 import { log } from "./log.ts";
+import { shutdownTelemetry } from "./telemetry-shutdown.ts";
 import { defaultJobGracePeriodMs } from "./worker.ts";
 import type { Worker } from "./worker.ts";
 
@@ -16,8 +17,9 @@ const idleSweepIntervalMs = 20;
  * Any still running then are released, and once shutdown has finished, the
  * process exits at once, so their code stops running.
  * `onClose` runs once both have finished, to release what requests and jobs
- * used, such as the database pool. If the server can't listen, both are closed
- * the same way, and it rejects. If a signal shuts it down before it is
+ * used, such as the database pool, and telemetry is flushed last, so the
+ * shutdown's own spans and logs are sent. If the server can't listen, the worker,
+ * `onClose` and telemetry are closed the same way, and it rejects. If a signal shuts it down before it is
  * listening, it resolves to nothing, because that is a clean stop, not a
  * failure for the caller to handle.
  */
@@ -72,6 +74,7 @@ export const startServer = (options: {
   // Ends the start without a server, until the server is listening.
   let endStart: (() => void) | undefined;
   let closing: Promise<void> | undefined;
+  let telemetryHoldsProcess = false;
   const close = () => {
     closing ??= (async () => {
       log.info("shutting down");
@@ -89,6 +92,8 @@ export const startServer = (options: {
       await Promise.all([stopped, stopWorker()]);
       clearInterval(sweep);
       await runOnClose();
+      // Before the exit that follows released jobs, which would cut it off.
+      telemetryHoldsProcess = (await shutdownTelemetry()) === "timed-out";
       endStart?.();
     })();
     return closing;
@@ -102,11 +107,12 @@ export const startServer = (options: {
     timer.unref();
     void (async () => {
       await close();
-      // A released job's code holds the process open, and must not carry on.
+      // A released job's code holds the process open, and must not carry on,
+      // and so does a flush that gave up, retrying a collector that is down.
       // Otherwise there's no exit: the process exits once its output and
       // telemetry have flushed.
-      if (worker?.hasReleasedJobs() === true) {
-        // oxlint-disable-next-line unicorn/no-process-exit -- a released job's code must stop, and only exiting stops it
+      if (worker?.hasReleasedJobs() === true || telemetryHoldsProcess) {
+        // oxlint-disable-next-line unicorn/no-process-exit -- a released job's code, or a flush that gave up, holds the event loop, and only exiting stops it
         process.exit();
       }
     })();
@@ -126,6 +132,9 @@ export const startServer = (options: {
       process.off("SIGINT", shutdown);
       await stopWorker();
       await runOnClose();
+      // So the telemetry of a service that can't start is sent. The caller
+      // exits on the rejection, so a flush that gave up holds nothing open.
+      await shutdownTelemetry();
       reject(error);
     };
     const onError = (error: Error) => {
