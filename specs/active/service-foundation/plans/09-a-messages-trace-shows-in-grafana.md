@@ -86,7 +86,7 @@ Implements [ticket 09](../tickets/09-a-messages-trace-shows-in-grafana.md), part
   - **Tests:** in `tracing.test.ts`: `withSpan's span is a child of the active span and carries the context fields`; `withSpan records a thrown error and ends its span`; `fields annotated inside withSpan reach its span`.
   - **Check:** `vp check --no-fmt`, then `! vp test packages/service-runtime/src/tracing.test.ts`.
 
-- [ ] **7. Flush telemetry last at shutdown**
+- [~] **7. Flush telemetry last at shutdown**
   - **Goal:** graceful shutdown flushes telemetry as its last step, after `onClose`, including in a shutdown that released jobs, inside `shutdownTimeoutMs`.
   - **Files:**
     - `packages/service-runtime/src/telemetry-shutdown.ts` (new: `onTelemetryShutdown(fn: () => Promise<void>): void` and `shutdownTelemetry(): Promise<void>`, a no-op when nothing is registered; a failure is written to stderr, since the logger may already be cut off, and sets `process.exitCode = 1`).
@@ -148,3 +148,4 @@ Implements [ticket 09](../tickets/09-a-messages-trace-shows-in-grafana.md), part
 - 2026-12-06: Step 4 put the trace handling in `src/job-trace.ts` (`traceKey`, `withTraceContext`, `withoutTraceKey`, `inJobSpan`, `recordFailure`), to keep `jobs.ts` under the import limit; step 5's producer span belongs there. The consumer span's job ID, task name and attempt come from the existing `annotate` call, so they are `arcturus.job_id`, `arcturus.task_name` and `arcturus.attempt`; the incubating messaging attributes aren't used. A domain error leaves the span's status unset, since the job completes; any other failure is recorded on it.
 - 2026-12-06: `addJob`'s fourth parameter, `options: AddJobOptions = {}`, has an `eslint/max-params` disable comment, because ADR 0043 and background-job rule 12 set the signature `addJob(connection, task, payload, { newTrace: true })`. The review may weigh it against an options object.
 - 2026-12-06: Step 6 put `withSpan` in a new `src/spans.ts`, with the runtime's one `tracer` and `recordFailure`, which `job-trace.ts` now imports. `inJobSpan` records whatever an attempt throws, so `runJob` no longer touches the span: a domain error still goes unrecorded, because `runJob` returns after logging it.
+- 2026-12-06: Deviation in step 7: a telemetry shutdown that fails is logged with `log` at `error`, and doesn't set `process.exitCode = 1`, unlike the plan. The logger still writes to stdout after the SDK has shut down, and a collector that is down mustn't make every shutdown look failed, since ADR 0040 says services run normally without it. The fixtures register a flush that waits 100 ms and then logs `telemetry flushed`, so the existing shutdown-order tests in `server.test.ts` now end with that line too.

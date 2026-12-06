@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { createServiceApp, log, startServer } from "../../src/index.ts";
+import { onTelemetryShutdown } from "../../src/telemetry-shutdown.ts";
 
 // A tiny service for the shutdown tests: `node server.ts <shutdownTimeoutMs> <fails> [signal-before-listen]`,
 // where `fails` says what fails as it shuts down: `nothing`, `worker` or `onClose`.
@@ -9,6 +10,13 @@ import { createServiceApp, log, startServer } from "../../src/index.ts";
 const shutdownTimeoutMs = Number(process.argv[2]);
 const fails = process.argv[3];
 const signalBeforeListen = process.argv[4] === "signal-before-listen";
+
+// Stands in for the telemetry entry point's flush. It takes a while, so its
+// line shows only if shutdown waits for it before the process exits.
+onTelemetryShutdown(async () => {
+  await sleep(100);
+  log.info("telemetry flushed");
+});
 
 const app = createServiceApp().get("/slow", async (c) => {
   await sleep(Number(c.req.query("ms")));

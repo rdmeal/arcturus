@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { getRequestListener } from "@hono/node-server";
 
 import { log } from "./log.ts";
+import { shutdownTelemetry } from "./telemetry-shutdown.ts";
 import { defaultJobGracePeriodMs } from "./worker.ts";
 import type { Worker } from "./worker.ts";
 
@@ -16,7 +17,8 @@ const idleSweepIntervalMs = 20;
  * Any still running then are released, and once shutdown has finished, the
  * process exits at once, so their code stops running.
  * `onClose` runs once both have finished, to release what requests and jobs
- * used, such as the database pool. If the server can't listen, both are closed
+ * used, such as the database pool, and telemetry is flushed last, so the
+ * shutdown's own spans and logs are sent. If the server can't listen, both are closed
  * the same way, and it rejects. If a signal shuts it down before it is
  * listening, it resolves to nothing, because that is a clean stop, not a
  * failure for the caller to handle.
@@ -89,6 +91,8 @@ export const startServer = (options: {
       await Promise.all([stopped, stopWorker()]);
       clearInterval(sweep);
       await runOnClose();
+      // Before the exit that follows released jobs, which would cut it off.
+      await shutdownTelemetry();
       endStart?.();
     })();
     return closing;
