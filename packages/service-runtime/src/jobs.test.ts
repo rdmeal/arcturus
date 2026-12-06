@@ -103,6 +103,43 @@ describe("addJob", () => {
   });
 });
 
+describe("the reserved _trace key", () => {
+  test("a payload schema that defines _trace is refused", () => {
+    const tracedPayload = z.object({ count: z.number(), _trace: z.string() });
+
+    expect(() =>
+      // @ts-expect-error -- `_trace` is reserved for trace context
+      defineTask("testing.traced", tracedPayload, () => Promise.resolve()),
+    ).toThrow('A payload schema can\'t define "_trace"');
+  });
+
+  test("a handler never sees _trace, even with a strict schema", async () => {
+    const { db, connectionString } = await openJobDatabase();
+    const received: unknown[] = [];
+    const task = defineTask(
+      "testing.count",
+      z.strictObject({ count: z.number() }),
+      (_deps, payload) => {
+        received.push(payload);
+        return Promise.resolve();
+      },
+    );
+    // Queued with trace context, as addJob writes it, so the test doesn't depend on a recorded span.
+    await db.transaction((connection) =>
+      connection.query(sql.typeAlias("void")`
+        select from graphile_worker.add_job(
+          'testing.count', '{"count": 1, "_trace": {"traceparent": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"}}'::json
+        )
+      `),
+    );
+
+    const errors = await runQueuedJobs(connectionString, createTaskList([task], {}));
+
+    expect(errors).toStrictEqual([]);
+    expect(received).toStrictEqual([{ count: 1 }]);
+  });
+});
+
 describe("createTaskList", () => {
   test("throws when two tasks have the same name", () => {
     const tasks = [countTask(() => Promise.resolve()), countTask(() => Promise.resolve())] as const;

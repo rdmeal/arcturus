@@ -1,6 +1,6 @@
 import type { JobHelpers, TaskList as GraphileTaskList } from "graphile-worker";
 import type { DatabaseTransactionConnection } from "slonik";
-import type { z } from "zod";
+import { z } from "zod";
 
 import { annotate, withContextFields } from "./context.ts";
 import { DomainError } from "./domain-error.ts";
@@ -28,18 +28,50 @@ export interface TaskDefinition<TDeps, TPayload> {
   readonly run: (deps: TDeps, payload: unknown) => Promise<void>;
 }
 
+/**
+ * The payload key `addJob` stores trace context in, so no payload schema may
+ * define it (docs/adr/0043-trace-each-decision-through-jobs-as-its-own-trace.md).
+ */
+const traceKey = "_trace";
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const withoutTraceKey = (payload: unknown): unknown => {
+  if (!isRecord(payload) || !Object.hasOwn(payload, traceKey)) {
+    return payload;
+  }
+  const { [traceKey]: _trace, ...rest } = payload;
+  return rest;
+};
+
+/**
+ * `never` for a payload type that names the reserved key, so its schema can't
+ * be passed. An index signature, as `z.object({})` has, doesn't name it.
+ */
+type WithoutTraceKey<TPayload> = string extends keyof TPayload
+  ? unknown
+  : typeof traceKey extends keyof TPayload
+    ? never
+    : unknown;
+
 export const defineTask = <TDeps, TSchema extends z.ZodType>(
   name: string,
-  payloadSchema: TSchema,
+  payloadSchema: TSchema & WithoutTraceKey<z.output<TSchema>>,
   handler: (deps: TDeps, payload: z.output<TSchema>) => Promise<void>,
-): TaskDefinition<TDeps, z.input<TSchema>> =>
-  Object.freeze({
+): TaskDefinition<TDeps, z.input<TSchema>> => {
+  if (payloadSchema instanceof z.ZodObject && Object.hasOwn(payloadSchema.shape, traceKey)) {
+    throw new Error(`A payload schema can't define "${traceKey}"`);
+  }
+  return Object.freeze({
     name,
     check: (payload: z.input<TSchema>) => {
       payloadSchema.parse(payload);
     },
-    run: (deps: TDeps, payload: unknown) => handler(deps, payloadSchema.parse(payload)),
+    run: (deps: TDeps, payload: unknown) =>
+      handler(deps, payloadSchema.parse(withoutTraceKey(payload))),
   });
+};
 
 /**
  * Queues a job on the transaction's connection, so it commits or rolls back

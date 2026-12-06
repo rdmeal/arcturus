@@ -39,7 +39,7 @@ Implements [ticket 09](../tickets/09-a-messages-trace-shows-in-grafana.md), part
 
 ## Steps
 
-- [ ] **1. Reserve the `_trace` payload key**
+- [~] **1. Reserve the `_trace` payload key**
   - **Goal:** no payload schema can define `_trace`, and handlers never see it, before anything writes it. The build stays green.
   - **Files:** `packages/service-runtime/src/jobs.ts` (a `traceKey = "_trace"` constant; `defineTask`'s `TSchema` constrained so its output can't have `_trace`, e.g. `TSchema extends z.ZodType<{ _trace?: never }>`; `defineTask` throws for an object schema whose shape has `_trace`; `run` removes `_trace` from an object payload before parsing).
   - **Read first:** [background job](../../../../docs/patterns/background-job.md) rule 11; [ADR 0043](../../../../docs/adr/0043-trace-each-decision-through-jobs-as-its-own-trace.md).
