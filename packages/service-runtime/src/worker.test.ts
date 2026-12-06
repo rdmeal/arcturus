@@ -35,14 +35,18 @@ const jobRows = (db: Database) =>
     `),
   );
 
-const otherConnections = (db: Database) =>
+/** The worker's connection for new jobs, the only one whose last query is its `LISTEN`. */
+const listeningConnections = (db: Database) =>
   db.read((connection) =>
     connection.oneFirst(sql.type(z.object({ count: z.number() }))`
       select count(*)::int as count
       from pg_stat_activity
-      where datname = current_database() and pid <> pg_backend_pid()
+      where datname = current_database() and query like '%worker:migrate%'
     `),
   );
+
+// graphile-worker fails every worker of a pool with no tasks.
+const idleTaskList = () => createTaskList([countTask(() => Promise.resolve())], {});
 
 /** A worker running one wait job, resolving once the job has started. */
 const startWaitJob = async (db: Database, connectionString: string, ms: number) => {
@@ -108,7 +112,7 @@ describe("startWorker", () => {
       warn.mockRestore();
     });
 
-    const worker = await startWorker({ connectionString, taskList: {} });
+    const worker = await startWorker({ connectionString, taskList: idleTaskList() });
     await worker.stop();
 
     expect(warn).not.toHaveBeenCalled();
@@ -116,7 +120,7 @@ describe("startWorker", () => {
 
   test("a worker is running until it is stopped", async () => {
     const { connectionString } = await openJobDatabase();
-    const worker = await startWorker({ connectionString, taskList: {} });
+    const worker = await startWorker({ connectionString, taskList: idleTaskList() });
     onTestFinished(() => worker.stop());
     expect(worker.isRunning()).toBe(true);
 
@@ -133,7 +137,7 @@ describe("startWorker", () => {
       // graphile-worker sets it when it shuts itself down.
       process.exitCode = exitCode;
     });
-    const worker = await startWorker({ connectionString, taskList: {} });
+    const worker = await startWorker({ connectionString, taskList: idleTaskList() });
     onTestFinished(() => worker.stop());
 
     // What another process's breaking migration of graphile-worker's schema
@@ -182,21 +186,24 @@ describe("startWorker", () => {
   test("stopping with a job past its grace period resolves, and closes the pool", async () => {
     const { db, connectionString } = await openJobDatabase();
     silenceLog();
-    const before = await otherConnections(db);
     const { worker } = await startWaitJob(db, connectionString, 60_000);
+    expect(await listeningConnections(db)).toBe(1);
     const stoppedAt = Date.now();
 
     await worker.stop({ gracePeriodMs: 200 });
 
     expect(Date.now() - stoppedAt).toBeLessThan(5000);
     expect(worker.isRunning()).toBe(false);
-    expect(await otherConnections(db)).toBeLessThanOrEqual(before);
+    // Postgres ends a backend shortly after its client has disconnected.
+    await vi.waitFor(async () => {
+      expect(await listeningConnections(db)).toBe(0);
+    });
   });
 
   test("a worker that is stopped isn't logged as an error", async () => {
     const { connectionString } = await openJobDatabase();
     const records = captureLog();
-    const worker = await startWorker({ connectionString, taskList: {} });
+    const worker = await startWorker({ connectionString, taskList: idleTaskList() });
 
     await worker.stop();
 

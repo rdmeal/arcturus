@@ -32,7 +32,7 @@ Implements [ticket 13](../tickets/13-job-running-at-shutdown-is-released.md), pa
 
 ## Steps
 
-- [~] **1. Handle shutdown signals from the moment `startServer` is called**
+- [x] **1. Handle shutdown signals from the moment `startServer` is called**
   - **Goal:** a SIGTERM or SIGINT that arrives after `startServer` is called but before the server is listening shuts down the same way as one that arrives after: stop the worker, run `onClose`, exit 0. Existing shutdown behaviour is unchanged, and the build stays green.
   - **Files:**
     - `packages/service-runtime/src/server.ts`: move the `process.once("SIGTERM" | "SIGINT", shutdown)` registration to the top of `startServer`, before `listen`. A shutdown before listening rejects the returned promise (`new Error("shut down before listening")`) once `close()` has finished, and `listening` is never logged. Update the JSDoc.
@@ -106,3 +106,5 @@ Implements [ticket 13](../tickets/13-job-running-at-shutdown-is-released.md), pa
   - **`runner.kill()` can't force a shutdown after `runner.stop()`.** `stop()` deactivates the pool, and `kill()` forces only an active one. `startWorker` now uses `runMigrations()` and `runTaskList()` in place of `run()`, and calls the `WorkerPool`'s `gracefulShutdown()` and then `forcefulShutdown()`. Step 3 now uses the `forceFailedJobs` it returns, in place of tracking `runner.events`. Nothing used `run()`'s cron support. The pool is thenable, so it must never be awaited or returned from a promise.
   - **A signal with no listener ends the process at once.** Node doesn't queue it for a later turn of the event loop, so step 1's fixture killed itself. The fixture now calls `startServer`, then `process.emit("SIGTERM", "SIGTERM")`, which runs the listeners before the server is listening. Step 4's test does the same. A real signal in the synchronous gap between `await startWorker(…)` and `startServer(…)` still ends the process, like a crash, which is the idea [A job left locked by a crashed process is recovered](../../../ideas/recover-jobs-locked-by-a-crashed-process.md). The developer chose this over a signal handler installed by `startWorker`.
   - The planned exploration of what a released job logs and throws was read from graphile-worker's `dist` instead, once `run()` was dropped: see Context.
+- 2026-12-06: With `runTaskList`, a worker pool with no tasks fails each of its workers ("No runnable tasks!"), logs each at error, then shuts itself down. `run()` put up with an empty list. The runtime's tests that started a worker with `taskList: {}` now use an idle task. Every real service has tasks.
+- 2026-12-06: Possible follow-up: `startWorker` could throw at once on an empty task list, rather than starting a worker that fails (idea)
