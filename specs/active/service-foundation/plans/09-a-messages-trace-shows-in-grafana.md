@@ -46,7 +46,7 @@ Implements [ticket 09](../tickets/09-a-messages-trace-shows-in-grafana.md), part
   - **Tests:** in `packages/service-runtime/src/jobs.test.ts`: `a payload schema that defines _trace is refused` (with `@ts-expect-error` on the call, and the runtime throw); `a handler never sees _trace, even with a strict schema`.
   - **Check:** `vp check --no-fmt`, then the user runs `! vp test packages/service-runtime/src/jobs.test.ts`.
 
-- [ ] **2. `annotate` sets the fields on the active span**
+- [~] **2. `annotate` sets the fields on the active span**
   - **Goal:** annotated fields reach the active span as `arcturus.`-prefixed snake_case attributes, and still reach log lines without the SDK. Sets up the span recorder and the instrumentation list the later steps use.
   - **Files:**
     - `packages/service-runtime/package.json` (the OTel dependencies from Context, each checked under ADR 0020).
@@ -140,3 +140,6 @@ Implements [ticket 09](../tickets/09-a-messages-trace-shows-in-grafana.md), part
 - [ ] The local development guide says where to open Grafana and where to find traces and logs: `docs/develop/local-development.md`, step 10.
 
 ## Notes
+
+- 2026-12-06: Dependencies differ from Context. OTel's SDK 3.x merged `sdk-trace-base` and `sdk-trace-node` into `@opentelemetry/sdk-trace` (its `TracerProvider` takes `spanProcessors`, and `SimpleSpanProcessor` takes `{ exporter }`), so that is the one dev dependency. `@opentelemetry/core` is added too, for `W3CTraceContextPropagator`: `addJob` writes and `runJob` reads `_trace` with it directly, not through the global propagator, which does nothing without the SDK and which `OTEL_PROPAGATORS` could change, while ADR 0043 stores W3C `traceparent`. Versions: `sdk-node` and `instrumentation` 0.301.2, the 3.x core packages 3.1.1. The developer ran `vp add`, because pnpm's store is read-only in Claude's sandbox.
+- 2026-12-06: Instrumentations patch a module only when it's next required or imported through a hook, so `test/span-recorder.ts` requires `node:http` once after registering them. The http instrumentation patches shared objects (`Server.prototype.emit`, the request functions), which Vitest's earlier ESM import of `node:http` also sees; `fetch` is reported through `diagnostics_channel` and needs no patch.
