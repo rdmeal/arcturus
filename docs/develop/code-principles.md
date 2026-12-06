@@ -34,14 +34,14 @@ What isn't here: formatting (the formatter owns it), how a kind of code is writt
 9. **Make illegal states unrepresentable.** Model the states a thing can be in as a union of shapes, rather than optional fields and flags that must agree, so the compiler rejects a state that can't happen:
 
    ```ts
-   // Not this: nothing stops a finished match with no winner, or a winner while playing.
+   // Not this: a finished match with no winner may be a draw or a bug, and a match still playing can have a winner.
    interface Match {
      finished: boolean;
      winnerId?: string;
    }
 
    // This:
-   type Match = { status: "playing" } | { status: "finished"; winnerId: string };
+   type Match = { status: "playing" } | { status: "won"; winnerId: string } | { status: "drawn" };
    ```
 
 10. **Prefer immutable data.** Use `const` and `readonly`, and build a new value rather than changing shared state. Data that can't change under you is easier to follow.
