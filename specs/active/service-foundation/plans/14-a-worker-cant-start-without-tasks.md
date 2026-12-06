@@ -23,7 +23,7 @@ Implements [ticket 14](../tickets/14-a-worker-cant-start-without-tasks.md), part
 
 ## Steps
 
-- [ ] **1. `createTaskList` requires at least one task**
+- [x] **1. `createTaskList` requires at least one task**
   - **Goal:** an empty list of tasks passed to `createTaskList` fails the type check. Every existing call still type-checks, and the build stays green.
   - **Files:**
     - `packages/service-runtime/src/jobs.ts`: `createTaskList`'s `tasks` becomes `readonly [TaskDefinition<NoInfer<TDeps>, never>, ...TaskDefinition<NoInfer<TDeps>, never>[]]`. A named type is fine if it reads better. Add a comment saying why it's non-empty: graphile-worker's worker pool fails each worker with no tasks ("No runnable tasks!") and then shuts itself down, so the service would be unready for good, with nothing saying why.

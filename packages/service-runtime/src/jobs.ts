@@ -84,13 +84,18 @@ const runJob = <TDeps>({ task, deps, payload, helpers: { job } }: JobRun<TDeps>)
   });
 
 /**
+ * At least one task, because graphile-worker's worker pool fails each of its
+ * workers when it has no tasks, then shuts itself down, so the service would
+ * stay unready for good with nothing saying why. A service with no tasks
+ * starts no worker (docs/patterns/service-composition-root.md).
+ */
+type Tasks<TDeps> = readonly [TaskDefinition<TDeps, never>, ...TaskDefinition<TDeps, never>[]];
+
+/**
  * graphile-worker's task list for `tasks`, each running its handler with `deps`.
  * Throws if two tasks share a name, because one would silently replace the other.
  */
-export const createTaskList = <TDeps>(
-  tasks: readonly TaskDefinition<NoInfer<TDeps>, never>[],
-  deps: TDeps,
-): TaskList => {
+export const createTaskList = <TDeps>(tasks: Tasks<NoInfer<TDeps>>, deps: TDeps): TaskList => {
   const taskList: TaskList = {};
   for (const task of tasks) {
     if (Object.hasOwn(taskList, task.name)) {
