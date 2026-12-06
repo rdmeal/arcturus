@@ -67,6 +67,7 @@ The example service, which is temporary:
 - [Load configuration only in each service's config module](../adr/0031-load-configuration-only-in-each-services-config-module.md)
 - [Start OpenTelemetry from service-runtime with Node's --import](../adr/0041-start-opentelemetry-from-service-runtime-with-import.md)
 - [Log with pino, to stdout and OTLP](../adr/0039-log-with-pino-to-stdout-and-otlp.md)
+- [Code principles](../develop/code-principles.md): rules 11 (configuration enters at the top) and 12 (don't over-configure).
 - [Observability](./observability.md)
 - [Vertical slices](./vertical-slice.md)
 - [Database transactions](./database-transaction.md)

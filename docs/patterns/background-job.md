@@ -54,6 +54,7 @@ A job is a slice whose entry point is a graphile-worker task instead of a route.
 - [Run background jobs with graphile-worker](../adr/0012-run-background-jobs-with-graphile-worker.md)
 - [Signal expected failures with thrown domain errors](../adr/0024-signal-expected-failures-with-thrown-domain-errors.md)
 - [Trace each decision through jobs as its own trace](../adr/0043-trace-each-decision-through-jobs-as-its-own-trace.md)
+- [Code principles](../develop/code-principles.md): rule 8 (parse at the boundary): payloads are parsed when queued and again when run.
 - [Observability](./observability.md)
 - [Vertical slices](./vertical-slice.md)
 - [Database transactions](./database-transaction.md)

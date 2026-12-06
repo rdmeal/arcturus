@@ -94,6 +94,7 @@ A service's behaviour is tested through its own API, in-process, against the rea
 - [Test services mostly through their API, in-process](../adr/0032-test-services-through-their-api.md)
 - [Give every test a fresh database from a migrated template](../adr/0035-give-every-test-a-fresh-database-from-a-template.md)
 - [Run test databases in Testcontainers](../adr/0034-run-test-databases-in-testcontainers.md)
+- [Code principles](../develop/code-principles.md): rules 30 to 32, which every test follows.
 - [Service endpoint mocks](./service-endpoint-mock.md)
 - [Service test data factories](./service-test-data.md)
 - [Vertical slices](./vertical-slice.md): the folders tests sit in.

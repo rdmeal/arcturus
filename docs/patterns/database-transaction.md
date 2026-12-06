@@ -38,6 +38,7 @@ Whenever a handler, for a command, a query or a job, touches the database.
 - [Open database transactions explicitly in handlers](../adr/0022-open-database-transactions-explicitly-in-handlers.md)
 - [Serialise work on a match with a row lock](../adr/0023-serialise-work-on-a-match-with-a-row-lock.md)
 - [Run background jobs with graphile-worker](../adr/0012-run-background-jobs-with-graphile-worker.md)
+- [Code principles](../develop/code-principles.md): rules 4 (prefer explicit to clever) and 6 (keep domain logic pure): the connection and the clock are passed in.
 - [Background jobs](./background-job.md)
 - [Error handling](./error-handling.md)
 - [Idempotent receivers](./idempotent-receiver.md)

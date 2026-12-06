@@ -36,4 +36,5 @@ Some behaviour only shows in a real process: how it handles a signal, the code i
 ## Related
 
 - [Test services mostly through their API, in-process](../adr/0032-test-services-through-their-api.md): why lifecycle behaviour is tested separately from services.
+- [Code principles](../develop/code-principles.md): rule 30 (test behaviour, not implementation).
 - [Service API tests](./service-api-test.md)
