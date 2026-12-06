@@ -4,7 +4,7 @@ import { createServiceApp, log, startServer } from "../../src/index.ts";
 
 // A tiny service for the shutdown tests: `node server.ts <shutdownTimeoutMs> <fails> [signal-before-listen]`,
 // where `fails` says what fails as it shuts down: `nothing`, `worker` or `onClose`.
-// With `signal-before-listen`, it sends itself SIGTERM just before starting the server.
+// With `signal-before-listen`, it runs the SIGTERM listeners as soon as it has called `startServer`.
 // It logs `listening` with the bound port, which the tests read from stdout.
 const shutdownTimeoutMs = Number(process.argv[2]);
 const fails = process.argv[3];
@@ -16,12 +16,7 @@ const app = createServiceApp().get("/slow", async (c) => {
   return c.json({ status: "done" });
 });
 
-if (signalBeforeListen) {
-  // Node delivers the signal on a later turn of the event loop, after `startServer` has been called.
-  process.kill(process.pid, "SIGTERM");
-}
-
-await startServer({
+const starting = startServer({
   app,
   port: 0,
   shutdownTimeoutMs,
@@ -42,6 +37,13 @@ await startServer({
     log.info("onClose ran");
     return Promise.resolve();
   },
-}).catch((error: unknown) => {
+});
+if (signalBeforeListen) {
+  // What a real SIGTERM runs, at a moment a real one can't be timed: before the
+  // server is listening. A real one sent before any listener exists ends the
+  // process at once.
+  process.emit("SIGTERM", "SIGTERM");
+}
+await starting.catch((error: unknown) => {
   log.info({ err: error }, "startServer rejected");
 });

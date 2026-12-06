@@ -1,4 +1,4 @@
-import { Logger, run } from "graphile-worker";
+import { Logger, runMigrations, runTaskList } from "graphile-worker";
 import type { TaskList } from "graphile-worker";
 import { Pool } from "pg";
 
@@ -71,24 +71,37 @@ export const startWorker = async (options: {
   const pool = openWorkerPool(options.connectionString, {
     max: Math.max(defaultPoolSize, concurrency + spareConnections),
   });
-  const runner = await run({
-    pgPool: pool,
-    taskList: options.taskList,
-    concurrency,
-    logger: workerLogger,
-    // The service's own shutdown stops the worker, before it ends the pool.
-    noHandleSignals: true,
-  }).catch(async (error: unknown) => {
+  try {
+    await runMigrations({ pgPool: pool, logger: workerLogger });
+  } catch (error) {
     await pool.end();
     throw error;
-  });
+  }
+  // `runTaskList` rather than `run`, because only its worker pool can be shut
+  // down forcefully once a graceful shutdown has begun. The pool is thenable,
+  // resolving when it finishes, so it is never awaited or returned from a promise.
+  const workerPool = runTaskList(
+    {
+      concurrency,
+      logger: workerLogger,
+      // The service's own shutdown stops the worker, before it ends the pool.
+      noHandleSignals: true,
+      // Without batching, graphile-worker records a finished job without
+      // waiting, and its shutdown doesn't wait either, so ending the pool
+      // straight after could lose the record and leave the job locked.
+      // A batcher is flushed before shutdown completes.
+      preset: { worker: { completeJobBatchDelay: 0, failJobBatchDelay: 0 } },
+    },
+    options.taskList,
+    pool,
+  );
   let running = true;
   let finished = false;
   let stopping: Promise<void> | undefined;
   const watching = (async () => {
     let err: unknown;
     try {
-      await runner.promise;
+      await workerPool.promise;
     } catch (error) {
       err = error;
     }
@@ -100,24 +113,36 @@ export const startWorker = async (options: {
     }
   })();
   const stopWithin = async (gracePeriodMs: number) => {
-    // graphile-worker's own stop waits for its jobs however long they take, and
-    // logs a failure rather than rejecting.
-    const stopped = runner.stop();
-    const graceEnded = Promise.withResolvers<"grace ended">();
+    // Settled from the start: once the forceful shutdown begins, the graceful one fails, as expected.
+    const graceful = (async () => {
+      try {
+        await workerPool.gracefulShutdown();
+        return { outcome: "stopped" } as const;
+      } catch (error) {
+        return { outcome: "failed", error } as const;
+      }
+    })();
+    const graceEnded = Promise.withResolvers<{ outcome: "grace ended" }>();
     const timer = setTimeout(() => {
-      graceEnded.resolve("grace ended");
+      graceEnded.resolve({ outcome: "grace ended" });
     }, gracePeriodMs);
-    const outcome = await Promise.race([stopped, graceEnded.promise]);
-    clearTimeout(timer);
-    if (outcome === "grace ended") {
+    let first;
+    try {
+      first = await Promise.race([graceful, graceEnded.promise]);
+    } finally {
+      clearTimeout(timer);
+    }
+    if (first.outcome === "failed") {
+      throw first.error;
+    }
+    if (first.outcome === "grace ended") {
       // Fails the jobs still running, which unlocks them with their attempt counted.
-      await runner.kill();
-      await stopped;
+      await workerPool.forcefulShutdown("still running when the service shut down");
     }
   };
   const stopAndClose = async (gracePeriodMs: number) => {
     try {
-      // A runner that has already finished refuses to stop again.
+      // A worker pool that has already finished can't be shut down again.
       if (!finished) {
         await stopWithin(gracePeriodMs);
       }

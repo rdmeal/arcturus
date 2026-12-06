@@ -164,6 +164,8 @@ describe("startServer", () => {
     const { code, messages } = await runFixtureToExit(["1000", "nothing", "signal-before-listen"]);
 
     expect(code).toBe(0);
+    expect(messages).not.toContain("listening");
+    expect(messages.at(-1)).toBe("startServer rejected");
     expect(messages.indexOf("worker stopped")).toBeGreaterThan(-1);
     expect(messages.indexOf("onClose ran")).toBeGreaterThan(messages.indexOf("worker stopped"));
   });
