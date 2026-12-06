@@ -26,5 +26,21 @@ services:
       timeout: 5s
       retries: 30
 
+  otel-lgtm:
+    # Traces and logs for local development, which no service depends on
+    # (docs/adr/0040-run-otel-lgtm-as-the-local-observability-backend.md), so
+    # `infra:up` doesn't wait for it. Pinned by digest
+    # (docs/adr/0020-guard-the-dependency-supply-chain.md).
+    image: grafana/otel-lgtm:0.42.0@sha256:4985d774edb38c05314eb517b929af7464340d8e025e4aff789d395ca74281f1
+    ports:
+      # Grafana's own port, 3000, is the tournament runner's on the host.
+      - "3300:3000"
+      # OTLP over gRPC and HTTP, on the ports the OpenTelemetry SDK sends to by default.
+      - "4317:4317"
+      - "4318:4318"
+    volumes:
+      - otel-lgtm-data:/data
+
 volumes:
   postgres-data:
+  otel-lgtm-data:
