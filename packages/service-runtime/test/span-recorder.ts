@@ -19,8 +19,11 @@ const register = (): InMemorySpanExporter => {
   const provider = new TracerProvider({
     spanProcessors: [new SimpleSpanProcessor({ exporter: memory })],
   });
-  trace.disable();
-  trace.setGlobalTracerProvider(provider);
+  // Never `trace.disable()` first: tracers taken from the API before now, such
+  // as the runtime's own, would be left forwarding to nothing.
+  if (!trace.setGlobalTracerProvider(provider)) {
+    throw new Error("A tracer provider was already registered, so spans can't be recorded");
+  }
   propagation.disable();
   propagation.setGlobalPropagator(new W3CTraceContextPropagator());
   registerInstrumentations({ tracerProvider: provider, instrumentations: httpInstrumentations() });
