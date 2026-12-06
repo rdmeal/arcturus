@@ -49,12 +49,14 @@ export const addJob = async <TPayload>(
   `);
 };
 
-const runJob = <TDeps>(
-  task: TaskDefinition<TDeps, never>,
-  deps: TDeps,
-  payload: unknown,
-  { job }: JobHelpers,
-): Promise<void> =>
+interface JobRun<TDeps> {
+  readonly task: TaskDefinition<TDeps, never>;
+  readonly deps: TDeps;
+  readonly payload: unknown;
+  readonly helpers: JobHelpers;
+}
+
+const runJob = <TDeps>({ task, deps, payload, helpers: { job } }: JobRun<TDeps>): Promise<void> =>
   withContextFields(async () => {
     annotate({ jobId: job.id, taskName: job.task_identifier, attempt: job.attempts });
     try {
@@ -88,7 +90,7 @@ export const createTaskList = <TDeps>(
       throw new Error(`Two tasks are named "${task.name}"`);
     }
     taskList[task.name] = (payload: unknown, helpers: JobHelpers) =>
-      runJob(task, deps, payload, helpers);
+      runJob({ task, deps, payload, helpers });
   }
   return taskList;
 };

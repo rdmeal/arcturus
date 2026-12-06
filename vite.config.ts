@@ -133,6 +133,8 @@ export default defineConfig({
       "typescript/consistent-type-definitions": ["error", "interface"],
       // Named functions are `const` arrow functions, so there's one way to write them.
       "eslint/func-style": ["error", "expression"],
+      // Past three parameters, take one options object, so every argument is named at the call site.
+      "eslint/max-params": ["error", { max: 3 }],
       // Tests use `test`, never `it`, matching the fixture-extended `test` services export.
       "vitest/consistent-test-it": ["error", { fn: "test", withinDescribe: "test" }],
       // Not picked: it flags the `test` a service's tests import from src/test/test.ts, and

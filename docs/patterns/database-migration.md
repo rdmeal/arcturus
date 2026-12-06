@@ -36,7 +36,7 @@ Each service's schema is built by plain SQL migrations, managed with Graphile Mi
 
 ### Naming
 
-5. Names are `snake_case`, and table names are plural (`tournaments`, `match_players`).
+5. Names are `snake_case` and use the glossary's words, and table names are plural (`tournaments`, `match_players`).
 6. Every table has an `id uuid primary key` with no default: the ID is generated in code (see [Vertical slices](./vertical-slice.md)).
 7. A table that records when a row was written has `created_at timestamptz not null default now()`.
 8. A foreign key column is named after the singular of the table it refers to, with `_id` (`tournament_id`).
@@ -72,5 +72,6 @@ Each service's schema is built by plain SQL migrations, managed with Graphile Mi
 - [Migrate databases with Graphile Migrate](../adr/0013-migrate-databases-with-graphile-migrate.md)
 - [Lint and format migrations with Postgres Language Server](../adr/0051-lint-and-format-migrations-with-postgres-language-server.md)
 - [Load configuration only in each service's config module](../adr/0031-load-configuration-only-in-each-services-config-module.md)
+- [Code principles](../develop/code-principles.md): rule 19 (name things in the glossary's words), carried out by rule 5.
 - [Service composition root](./service-composition-root.md): where the env files come from.
 - [Database transactions](./database-transaction.md): how services use the schema at runtime.

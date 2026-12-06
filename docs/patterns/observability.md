@@ -69,6 +69,7 @@ Services log with pino and trace with OpenTelemetry, both set up by `service-run
 - [Share one observability context between logs and spans](../adr/0042-share-one-observability-context-between-logs-and-spans.md)
 - [Build every service's app from one runtime factory](../adr/0049-build-every-services-app-from-one-runtime-factory.md)
 - [Trace each decision through jobs as its own trace](../adr/0043-trace-each-decision-through-jobs-as-its-own-trace.md)
+- [Code principles](../develop/code-principles.md): rule 19 (name things in the glossary's words).
 - [Background jobs](./background-job.md): trace context and context fields in jobs.
 - [Error handling](./error-handling.md): which failures are domain errors.
 - [Service composition root](./service-composition-root.md): how telemetry is started.

@@ -40,5 +40,6 @@ Every object a test needs comes from a fishery factory that gives a valid defaul
 
 - [Build test data with fishery factories](../adr/0036-build-test-data-with-fishery-factories.md)
 - [Give every test a fresh database from a migrated template](../adr/0035-give-every-test-a-fresh-database-from-a-template.md): why there is no seed data.
+- [Code principles](../develop/code-principles.md): rule 32 (a test shows only the values it depends on).
 - [Service API tests](./service-api-test.md)
 - [Service endpoint mocks](./service-endpoint-mock.md)

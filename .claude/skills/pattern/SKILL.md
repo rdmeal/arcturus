@@ -111,7 +111,7 @@ There is **no `status`**:
 - **When not to** (optional): where it doesn't fit, and what to do instead. This is often the section that stops a pattern being misused, so leave it out only when there's genuinely nothing to say.
 - **Rules:** numbered, in prose. Where the code lives, what it's called, its shape, how variants are handled, and what to avoid. Each rule should be followable on its own.
 - **Exemplar:** see below.
-- **Related** (optional): the ADR behind the pattern, and any patterns this one builds on, departs from or is often used with. Relative links only.
+- **Related** (optional): the ADR behind the pattern; the [code principles](../../../docs/develop/code-principles.md) it carries out, by rule number with each rule's name in brackets, so a reader can find the rule if the numbers move (see [State code principles above patterns and lint](../../../docs/adr/0055-state-code-principles-above-patterns-and-lint.md)); and any patterns this one builds on, departs from or is often used with. Relative links only.
 
 **No code blocks, not even a sketch before the exemplar exists.** A rule may name a signature or file name inline, such as `` `aMember(overrides?)` `` or `` `member.mother.ts` ``. Pasted code goes stale as the real code moves on, and rules that can't be followed without a code block aren't concrete enough yet.
 
@@ -182,6 +182,7 @@ None yet: established by the first ticket that uses it.
 ## Related
 
 - [Build test data in memory, not from fixtures](../adr/0007-build-test-data-in-memory.md)
+- [Code principles](../develop/code-principles.md): rule 32 (a test shows only the values it depends on).
 ```
 
 Once the first implementation lands, the Exemplar section names it by path and symbol, as shown under "Exemplar" above.
@@ -194,5 +195,5 @@ Once the first implementation lands, the Exemplar section names it by path and s
 - Frontmatter complete: `type: pattern`, a `summary` starting "Use when …", existing tags reused.
 - Rules numbered, in prose, and followable without code; no code blocks.
 - Exemplar named by path and symbol, or "None yet: established by the first ticket that uses it."
-- The ADR linked under Related if there is one; other links relative.
+- The ADR linked under Related if there is one, and the code principles the pattern carries out; other links relative.
 - Arcturus-wide patterns use only shared glossary terms.

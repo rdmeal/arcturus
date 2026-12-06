@@ -31,5 +31,6 @@ Calls between services are delivered at least once, so the same callback can arr
 
 - [Build Arcturus as independent services connected by HTTP](../adr/0001-build-arcturus-as-services-connected-by-http.md)
 - [Run background jobs with graphile-worker](../adr/0012-run-background-jobs-with-graphile-worker.md)
+- [Code principles](../develop/code-principles.md): rule 1 (keep it simple): idempotency comes from the data the call changes, with no generic table of processed IDs.
 - [Database transactions](./database-transaction.md)
 - [Background jobs](./background-job.md)

@@ -38,6 +38,7 @@ Tests fake other services at the network level with MSW, so the service's real c
 ## Related
 
 - [Fake outbound HTTP in tests with MSW](../adr/0033-fake-outbound-http-in-tests-with-msw.md)
+- [Code principles](../develop/code-principles.md): rules 30 (test behaviour, not implementation) and 32 (a test shows only the values it depends on).
 - [Service API tests](./service-api-test.md)
 - [Service test data factories](./service-test-data.md): builds the responses.
 - [Service composition root](./service-composition-root.md): every outbound call goes through a client in the dependencies.

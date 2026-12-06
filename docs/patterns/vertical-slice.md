@@ -45,6 +45,7 @@ Whenever a service gets a new command (something that changes state) or query (s
 ## Related
 
 - [Structure services as vertical slices with a task-based API](../adr/0021-structure-services-as-vertical-slices.md)
+- [Code principles](../develop/code-principles.md): rules 1 (keep it simple), 6 (keep domain logic pure), 8 (parse at the boundary) and 19 (name things in the glossary's words).
 - [Background jobs](./background-job.md): job slices follow the same folder shape.
 - [Database transactions](./database-transaction.md): how handlers use the database.
 - [Error handling](./error-handling.md): how handlers signal expected failures.
