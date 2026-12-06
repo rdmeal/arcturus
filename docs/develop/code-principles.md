@@ -4,7 +4,7 @@ type: guide
 
 # Code principles
 
-What we value in all code in this repository, tests included, and why. They apply whatever kind of code you're writing. When you write or review a change, check it against these principles.
+What we value in all code in this repository, and why: TypeScript, tests included, SQL migrations, CI workflows and scripts. They apply whatever kind of code you're writing, except that a principle naming a TypeScript feature or a lint rule is about TypeScript code. When you write or review a change, check it against these principles.
 
 The principles are the top layer of three (see [State code principles above patterns and lint](../adr/0055-state-code-principles-above-patterns-and-lint.md)):
 

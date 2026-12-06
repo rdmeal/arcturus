@@ -72,5 +72,6 @@ Each service's schema is built by plain SQL migrations, managed with Graphile Mi
 - [Migrate databases with Graphile Migrate](../adr/0013-migrate-databases-with-graphile-migrate.md)
 - [Lint and format migrations with Postgres Language Server](../adr/0051-lint-and-format-migrations-with-postgres-language-server.md)
 - [Load configuration only in each service's config module](../adr/0031-load-configuration-only-in-each-services-config-module.md)
+- [Code principles](../develop/code-principles.md): rule 19 (name things in the glossary's words): tables are named after the domain's concepts.
 - [Service composition root](./service-composition-root.md): where the env files come from.
 - [Database transactions](./database-transaction.md): how services use the schema at runtime.

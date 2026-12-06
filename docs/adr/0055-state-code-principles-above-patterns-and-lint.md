@@ -10,7 +10,7 @@ tags: [docs, tooling]
 
 ## Context
 
-The `review-ticket` skill judges maintainability against the patterns, `.claude/rules/` and a guide of general code principles, `docs/develop/code-principles.md`. It cites which one, and a point that rests only on taste is at most Small. Writing code and reviewing it should use the same principles, so the guide is linked from `.claude/rules/typescript.md` as well.
+The `review-ticket` skill judges maintainability against the patterns, `.claude/rules/` and a guide of general code principles, `docs/develop/code-principles.md`. It cites which one, and a point that rests only on taste is at most Small. Writing code and reviewing it should use the same principles, so the guide is linked from `.claude/rules/code.md` as well, which loads for TypeScript, SQL and CI workflow files.
 
 Much of what a code principles guide would say is already carried out elsewhere. As of December 2026, Oxlint enforces negated conditions, exhaustive `switch` on unions, nesting depth and magic numbers (see [Lint with Oxlint's strict categories, plus named picks](./0047-lint-with-strict-categories-and-named-picks.md)). The formatter owns layout, and each pattern says how one kind of code is written. Restating those rules in the guide would break [Give every documented fact one home](./0027-give-every-documented-fact-one-home.md).
 
