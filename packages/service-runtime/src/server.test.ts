@@ -8,35 +8,98 @@ import { describe, expect, onTestFinished, test } from "vite-plus/test";
 import { z } from "zod";
 
 import { captureLog } from "../test/capture-log.ts";
-import { createServiceApp, startServer } from "./index.ts";
+import { openJobDatabase } from "../test/job-database.ts";
+import { addJob, createServiceApp, defineTask, sql, startServer } from "./index.ts";
+import type { Database } from "./index.ts";
 
-const fixture = fileURLToPath(new URL("../test/fixtures/server.ts", import.meta.url));
+const fixtures = {
+  // A server with a fake worker, for the shutdown tests.
+  server: fileURLToPath(new URL("../test/fixtures/server.ts", import.meta.url)),
+  // A service with a real worker and pool, for the job release tests.
+  service: fileURLToPath(new URL("../test/fixtures/service.ts", import.meta.url)),
+};
 
 const ERROR = 50;
+
+// The `service` fixture's limits: a grace period well inside the shutdown limit.
+const serviceShutdownTimeoutMs = 3000;
+const serviceJobGracePeriodMs = 300;
 
 const address = z.object({ port: z.number() });
 
 const logLine = z.object({ msg: z.string(), port: z.number().optional() });
 
-/** Spawns the fixture server, collecting the message of every line it logs, in order. */
-const spawnFixture = (
-  args: string[],
-  onLine: (entry: z.infer<typeof logLine>) => void = () => {},
-) => {
-  const child = spawn(process.execPath, [fixture, ...args], {
+/** The `server` fixture's arguments. */
+const serverArgs = ({
+  shutdownTimeoutMs,
+  fails = "nothing",
+  mode = "normal",
+}: {
+  shutdownTimeoutMs: number;
+  fails?: "nothing" | "worker" | "onClose";
+  mode?: "normal" | "signal-before-listen";
+}) => [String(shutdownTimeoutMs), fails, mode];
+
+/** The `service` fixture's arguments. */
+const serviceArgs = ({
+  connectionString,
+  mode = "normal",
+}: {
+  connectionString: string;
+  mode?: "normal" | "signal-before-listen";
+}) => [connectionString, String(serviceShutdownTimeoutMs), String(serviceJobGracePeriodMs), mode];
+
+// The `service` fixture's task, defined again here to queue its job.
+const waitTask = defineTask("testing.wait", z.object({ ms: z.number() }), () => Promise.resolve());
+
+/** Queues a job for the `service` fixture's worker that waits a minute: long past any grace period. */
+const queueLongJob = async (db: Database) => {
+  await db.transaction((connection) => addJob(connection, waitTask, { ms: 60_000 }));
+};
+
+const jobRows = (db: Database) =>
+  db.read((connection) =>
+    connection.any(sql.type(z.object({ attempts: z.number(), lockedAt: z.unknown() }))`
+      select attempts, locked_at as "lockedAt" from graphile_worker.jobs
+    `),
+  );
+
+/**
+ * Spawns `fixture` with `args`, collecting the message of every line it logs, in order.
+ * It resolves once the fixture has logged every message in `waitFor` (by default
+ * `listening`), or, given `"exit"`, once it has exited.
+ */
+const startFixture = async ({
+  fixture,
+  args,
+  waitFor = ["listening"],
+}: {
+  fixture: keyof typeof fixtures;
+  args: string[];
+  waitFor?: string[] | "exit";
+}) => {
+  const child = spawn(process.execPath, [fixtures[fixture], ...args], {
     stdio: ["ignore", "pipe", "inherit"],
   });
   onTestFinished(() => {
     child.kill("SIGKILL");
   });
 
-  const exited = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>((resolve) => {
+  const exit = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>((resolve) => {
     child.once("exit", (code, signal) => {
       resolve({ code, signal });
     });
   });
+  // `exit` can come before the last of stdout has been read.
+  const exited = (async () => {
+    const [result] = await Promise.all([exit, once(child.stdout, "close")]);
+    return result;
+  })();
 
   const messages: string[] = [];
+  const awaited = new Set(waitFor === "exit" ? [] : waitFor);
+  const ready = Promise.withResolvers<true>();
+  let port: number | undefined;
   let partial = "";
   child.stdout.on("data", (chunk) => {
     const lines = (partial + String(chunk)).split("\n");
@@ -45,42 +108,35 @@ const spawnFixture = (
       const entry = logLine.safeParse(JSON.parse(line));
       if (entry.success) {
         messages.push(entry.data.msg);
-        onLine(entry.data);
+        if (entry.data.msg === "listening") {
+          port = entry.data.port;
+        }
+        awaited.delete(entry.data.msg);
+        if (awaited.size === 0) {
+          ready.resolve(true);
+        }
       }
     }
   });
-
-  return { child, exited, messages };
-};
-
-/** Spawns the fixture server and resolves once it logs `listening`. */
-const startFixture = async ({
-  shutdownTimeoutMs,
-  fails = "nothing",
-}: {
-  shutdownTimeoutMs: number;
-  fails?: "nothing" | "worker" | "onClose";
-}) => {
-  const listening = Promise.withResolvers<number>();
-  const { child, exited, messages } = spawnFixture([String(shutdownTimeoutMs), fails], (entry) => {
-    if (entry.msg === "listening" && entry.port !== undefined) {
-      listening.resolve(entry.port);
+  child.once("exit", () => {
+    if (awaited.size > 0) {
+      ready.reject(new Error(`The fixture exited before it logged ${[...awaited].join(", ")}`));
     }
   });
-  child.once("exit", () => {
-    listening.reject(new Error("The fixture exited before it was listening"));
-  });
-  const port = await listening.promise;
 
-  return { child, port, url: `http://127.0.0.1:${port}`, exited, messages };
-};
-
-/** Spawns the fixture server, for one that may never be listening, and resolves once it exits. */
-const runFixtureToExit = async (args: string[]) => {
-  const { child, exited, messages } = spawnFixture(args);
-  // `exit` can come before the last of stdout has been read.
-  const [{ code, signal }] = await Promise.all([exited, once(child.stdout, "close")]);
-  return { code, signal, messages };
+  await (waitFor === "exit" ? exited : ready.promise);
+  return {
+    child,
+    exited,
+    messages,
+    /** The fixture's address, once it has logged `listening`. */
+    get url() {
+      if (port === undefined) {
+        throw new Error("The fixture hasn't logged that it is listening");
+      }
+      return `http://127.0.0.1:${port}`;
+    },
+  };
 };
 
 /** A port that another server is listening on until the test ends. */
@@ -96,7 +152,10 @@ const occupyPort = async (): Promise<number> => {
 
 describe("startServer", () => {
   test("answers /health/live and /health/ready on a running server", async () => {
-    const { url } = await startFixture({ shutdownTimeoutMs: 300 });
+    const { url } = await startFixture({
+      fixture: "server",
+      args: serverArgs({ shutdownTimeoutMs: 300 }),
+    });
 
     const live = await fetch(`${url}/health/live`);
     const ready = await fetch(`${url}/health/ready`);
@@ -108,7 +167,10 @@ describe("startServer", () => {
   });
 
   test("completes a request in flight when SIGTERM arrives", async () => {
-    const { child, url, exited } = await startFixture({ shutdownTimeoutMs: 1000 });
+    const { child, url, exited } = await startFixture({
+      fixture: "server",
+      args: serverArgs({ shutdownTimeoutMs: 1000 }),
+    });
 
     const slow = fetch(`${url}/slow?ms=200`);
     await sleep(50);
@@ -122,7 +184,10 @@ describe("startServer", () => {
   });
 
   test("refuses new connections after SIGTERM", async () => {
-    const { child, url, exited } = await startFixture({ shutdownTimeoutMs: 1000 });
+    const { child, url, exited } = await startFixture({
+      fixture: "server",
+      args: serverArgs({ shutdownTimeoutMs: 1000 }),
+    });
 
     const slow = fetch(`${url}/slow?ms=300`);
     await sleep(50);
@@ -136,7 +201,10 @@ describe("startServer", () => {
   });
 
   test("exits within the hard timeout when a request outlasts it", async () => {
-    const { child, url, exited } = await startFixture({ shutdownTimeoutMs: 300 });
+    const { child, url, exited } = await startFixture({
+      fixture: "server",
+      args: serverArgs({ shutdownTimeoutMs: 300 }),
+    });
 
     // Settled from the start, so its rejection when the process exits is never unhandled.
     const slow = Promise.allSettled([fetch(`${url}/slow?ms=5000`)]);
@@ -152,7 +220,10 @@ describe("startServer", () => {
   });
 
   test("exits cleanly on SIGINT", async () => {
-    const { child, exited } = await startFixture({ shutdownTimeoutMs: 300 });
+    const { child, exited } = await startFixture({
+      fixture: "server",
+      args: serverArgs({ shutdownTimeoutMs: 300 }),
+    });
 
     child.kill("SIGINT");
 
@@ -161,7 +232,12 @@ describe("startServer", () => {
   });
 
   test("shuts down the same way when a signal arrives before the server is listening", async () => {
-    const { code, messages } = await runFixtureToExit(["1000", "nothing", "signal-before-listen"]);
+    const { exited, messages } = await startFixture({
+      fixture: "server",
+      args: serverArgs({ shutdownTimeoutMs: 1000, mode: "signal-before-listen" }),
+      waitFor: "exit",
+    });
+    const { code } = await exited;
 
     expect(code).toBe(0);
     expect(messages).not.toContain("listening");
@@ -170,7 +246,10 @@ describe("startServer", () => {
   });
 
   test("onClose runs after the server has closed", async () => {
-    const { child, url, exited, messages } = await startFixture({ shutdownTimeoutMs: 1000 });
+    const { child, url, exited, messages } = await startFixture({
+      fixture: "server",
+      args: serverArgs({ shutdownTimeoutMs: 1000 }),
+    });
 
     const slow = fetch(`${url}/slow?ms=200`);
     await sleep(50);
@@ -186,7 +265,10 @@ describe("startServer", () => {
   });
 
   test("stops the worker while a request is still in flight, and onClose runs after both", async () => {
-    const { child, url, exited, messages } = await startFixture({ shutdownTimeoutMs: 1000 });
+    const { child, url, exited, messages } = await startFixture({
+      fixture: "server",
+      args: serverArgs({ shutdownTimeoutMs: 1000 }),
+    });
 
     const slow = fetch(`${url}/slow?ms=200`);
     await sleep(50);
@@ -204,8 +286,8 @@ describe("startServer", () => {
 
   test("onClose still runs, and the exit code is 1, when the worker fails to stop", async () => {
     const { child, exited, messages } = await startFixture({
-      shutdownTimeoutMs: 1000,
-      fails: "worker",
+      fixture: "server",
+      args: serverArgs({ shutdownTimeoutMs: 1000, fails: "worker" }),
     });
 
     child.kill("SIGTERM");
@@ -217,8 +299,8 @@ describe("startServer", () => {
 
   test("logs an onClose that fails, and the exit code is 1", async () => {
     const { child, exited, messages } = await startFixture({
-      shutdownTimeoutMs: 1000,
-      fails: "onClose",
+      fixture: "server",
+      args: serverArgs({ shutdownTimeoutMs: 1000, fails: "onClose" }),
     });
 
     child.kill("SIGTERM");
@@ -284,5 +366,57 @@ describe("startServer", () => {
         err: { message: "onClose went wrong" },
       },
     ]);
+  });
+
+  test("releases a job that outlasts the grace period, and closes the pool, before the shutdown limit", async () => {
+    const { db, connectionString } = await openJobDatabase();
+    await queueLongJob(db);
+    const { child, exited, messages } = await startFixture({
+      fixture: "service",
+      args: serviceArgs({ connectionString }),
+      waitFor: ["listening", "job started"],
+    });
+
+    const signalledAt = Date.now();
+    child.kill("SIGTERM");
+    const { code } = await exited;
+
+    expect(code).toBe(0);
+    expect(Date.now() - signalledAt).toBeLessThan(serviceShutdownTimeoutMs);
+    expect(messages).toContain("onClose ran");
+    expect(await jobRows(db)).toStrictEqual([{ attempts: 1, lockedAt: null }]);
+  });
+
+  test("a signal before the server is listening releases a running job the same way", async () => {
+    const { db, connectionString } = await openJobDatabase();
+    await queueLongJob(db);
+
+    const { exited, messages } = await startFixture({
+      fixture: "service",
+      args: serviceArgs({ connectionString, mode: "signal-before-listen" }),
+      waitFor: "exit",
+    });
+    const { code } = await exited;
+
+    expect(code).toBe(0);
+    expect(messages).not.toContain("listening");
+    expect(messages).toContain("onClose ran");
+    expect(await jobRows(db)).toStrictEqual([{ attempts: 1, lockedAt: null }]);
+  });
+
+  test("throws when the job grace period isn't shorter than the shutdown limit", () => {
+    expect(() =>
+      startServer({
+        app: createServiceApp(),
+        port: 0,
+        shutdownTimeoutMs: 1000,
+        jobGracePeriodMs: 1000,
+        worker: {
+          isRunning: () => true,
+          stop: () => Promise.resolve(),
+          hasReleasedJobs: () => false,
+        },
+      }),
+    ).toThrow("jobGracePeriodMs");
   });
 });

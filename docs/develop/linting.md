@@ -24,7 +24,7 @@ Lint is strict, in code and tests alike: see [Lint tests strictly, except where 
 
 Exceptions are few:
 
-- **Test-only files** turn off `no-magic-numbers`, because a test's numbers are its data.
+- **Test-only files** turn off `no-magic-numbers`, because a test's numbers are its data, and `max-lines`, because a test file grows with its subject's behaviour and the subject's own size is linted. A test file mirrors its subject and splits only when the subject does (see [Service API tests](../patterns/service-api-test.md) rule 1 and [Child-process tests](../patterns/child-process-test.md) rule 9).
 - **`tools/`** turns off `no-console`, because its scripts write to the terminal.
 - **`vite.config.ts` and the lint plugin's entry point** may use a default export, because their tools read it.
 - **Everything else is a disable comment** with its reason (see below). The common one: a Hono route builder (`health`, `createApp`, each `<slice>Route` and area router) disables `typescript/explicit-module-boundary-types`, because a Hono app's type is its routes, inferred so the RPC client follows them.
