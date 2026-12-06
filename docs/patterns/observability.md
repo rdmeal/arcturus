@@ -51,14 +51,15 @@ Services log with pino and trace with OpenTelemetry, both set up by `service-run
 ### Spans
 
 14. Don't create a span for a handler, a query or an outbound call: the request or job span already is the handler, and the instrumentations cover queries and calls.
-15. Create a span only around work that none of those cover and that may be slow, such as evaluating a game's rules, with `withSpan(name, fn)` from `service-runtime`.
+15. Create a span only around work that none of those cover and that may be slow, such as evaluating a game's rules, with `withSpan(name, fn)` from `service-runtime`. Its span carries the fields annotated so far, records an error `fn` throws, and always ends. A field annotated inside `fn` reaches that span and later log lines, but not the request's or job's span, which is one more reason to annotate as soon as the input is validated (rule 7).
 16. Name such a span `<area>.<slice> <step>` (`match-play.apply-action evaluate-rules`). Never put an ID in a span name. IDs belong in the context (rule 7).
 
 ## Exemplar
 
 - `services/example/src/messaging/deliver-message/handler.ts`, `deliverMessage`: the message's ID annotated as soon as the job's payload is parsed.
-- `packages/service-runtime/src/context.ts`, `annotate` and `withContextFields`: the fields kept in the active OpenTelemetry context, which pino's `mixin` reads (in `log.ts`).
-- `packages/service-runtime/src/service-app.ts`, `createServiceApp` and its request logging: one line per request, at `debug` for health requests, with a context scope opened for each request.
+- `packages/service-runtime/src/context.ts`, `annotate`, `spanAttributes` and `withContextFields`: the fields kept in the active OpenTelemetry context, which pino's `mixin` reads (in `log.ts`), and set on the active span as `arcturus.` attributes.
+- `packages/service-runtime/src/request-logging.ts`, `requestLogging`, installed by `createServiceApp`: one line per request, at `debug` for health requests, a context scope opened for each request, and the server span named after the matched route, with `http.route`.
+- `packages/service-runtime/src/spans.ts`, `withSpan`: a span for slow work, carrying the context fields (rule 15).
 - `services/example/src/request-log.test.ts`: a test whose subject is the logging, asserting its line with `captureLogs`.
 
 ## Related

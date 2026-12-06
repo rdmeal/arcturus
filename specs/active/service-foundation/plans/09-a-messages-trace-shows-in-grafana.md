@@ -112,7 +112,7 @@ Implements [ticket 09](../tickets/09-a-messages-trace-shows-in-grafana.md), part
   - **Tests:** none.
   - **Check:** the user runs `! vp run infra:up` and opens `http://localhost:3300`.
 
-- [ ] **10. Document it**
+- [x] **10. Document it**
   - **Goal:** the docs say where to open Grafana and find traces and logs, and every pattern names this ticket's exemplars.
   - **Files:**
     - `docs/develop/local-development.md` (a "Traces and logs" section: Grafana on 3300, where to find a trace in Tempo and its log lines in Loki, and that services run normally without it).
@@ -153,3 +153,4 @@ Implements [ticket 09](../tickets/09-a-messages-trace-shows-in-grafana.md), part
 - 2026-12-06: Smoke test in Claude's sandbox, from `services/example` with the console trace exporter: the entry point loads under type stripping through the workspace symlink, a log line inside a `withSpan` carries `trace_id` and `span_id` (so the ESM hook patches pino), and `service.name` is `@arcturus/example-service`.
 - 2026-12-06: Follow-up: `module.register`, which OpenTelemetry's `@opentelemetry/instrumentation/hook.mjs` needs, is deprecated in Node 26 in favour of `module.registerHooks()`. `telemetry.ts` keeps it behind a disable comment. import-in-the-middle 3.7 already ships `register-hooks.mjs`; move to it once OpenTelemetry supports it (idea)
 - 2026-12-06: Step 9 pins `grafana/otel-lgtm:0.42.0`, the `latest` the developer pulled on this date (Docker Hub was refused in Claude's sandbox), with a named volume at `/data`, where the image's README says each component writes.
+- 2026-12-06: Step 10 also links the example service's README to the new "Traces and logs" section. The Grafana steps (Explore, the Tempo and Loki data sources, the `admin` login, the `trace_id` query) come from the otel-lgtm README through context7, not from a running Grafana: the manual check should confirm them, and fix the guide if they differ.

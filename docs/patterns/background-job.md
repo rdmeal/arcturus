@@ -50,6 +50,7 @@ A job is a slice whose entry point is a graphile-worker task instead of a route.
 - `services/example/src/messaging/send-message/handler.ts`, `sendMessage`: `addJob` with the task definition, inside the transaction that inserts the message.
 - `services/example/src/tasks.ts`, `tasks`: the task registry, which `services/example/src/main.ts` turns into the worker's task list.
 - `packages/service-runtime/src/worker.ts`, `startWorker`: the grace period and the release of jobs still running at shutdown (rule 17).
+- `packages/service-runtime/src/jobs.ts`, `addJob` and `defineTask`, and `packages/service-runtime/src/job-trace.ts`: the reserved `_trace` key, written by `addJob` and stripped before the payload is parsed, each attempt run in a span that continues the stored trace, and the linked new trace that `newTrace` starts (rules 11 and 12). No service queues a job with `newTrace` yet.
 
 ## Related
 
