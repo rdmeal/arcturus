@@ -30,7 +30,7 @@ Defines a background job's task, as a `TaskDefinition<Deps, Payload>`, where `ha
 
 Queues a job for `task` on a transaction's connection, through `graphile_worker.add_job()`, so it commits or rolls back with the transaction. The payload is typed by the task's schema, and checked against it before it's queued: a payload that doesn't match throws a `ZodError`.
 
-It stores the active trace context, as W3C `traceparent` and `tracestate`, under the payload's `_trace` key, so the job continues the trace that queued it. With `newTrace: true`, the job starts a new trace instead: a `create <task name>` producer span, linked to the active span, is the new trace's root. When to use it is in the [background jobs](../../docs/patterns/background-job.md) pattern, and why in [Trace each decision through jobs as its own trace](../../docs/adr/0043-trace-each-decision-through-jobs-as-its-own-trace.md).
+It stores the active trace context, as W3C `traceparent` and `tracestate`, under the payload's `_trace` key, so the job continues the trace that queued it. With `newTrace: true`, the job starts a new trace instead: a `create <task name>` producer span, linked to the active span, is the new trace's root. When to use it is in the [background jobs](../../docs/patterns/background-job.md) pattern, and why in [Trace each decision through jobs as its own trace](../../docs/adr/0043-trace-each-decision-through-jobs-as-its-own-trace.md) and [Root a new-trace job in a producer span](../../docs/adr/0057-root-a-new-trace-job-in-a-producer-span.md).
 
 ### `createTaskList(tasks, deps)`, `TaskList` and `workerLogger`
 
