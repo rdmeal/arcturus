@@ -43,11 +43,18 @@ export const openWorkerPool = (
   return pool;
 };
 
+/** How long jobs still running when the worker stops get to finish, before they are released. */
+export const defaultJobGracePeriodMs = 5_000;
+
 /** A running job worker. It stops running when stopped, or if it fails. */
 export interface Worker {
   readonly isRunning: () => boolean;
-  /** Stops taking jobs, and resolves once the jobs in progress have finished and its pool has closed. */
-  readonly stop: () => Promise<void>;
+  /**
+   * Stops taking jobs, and resolves once its pool has closed. Jobs in progress
+   * get `gracePeriodMs` to finish. Any still running then are released: handed
+   * back to the queue to retry after their backoff, while their code carries on.
+   */
+  readonly stop: (options?: { gracePeriodMs?: number }) => Promise<void>;
 }
 
 const defaultConcurrency = 5;
@@ -92,11 +99,27 @@ export const startWorker = async (options: {
       log.error({ err }, "the job worker stopped unexpectedly");
     }
   })();
-  const stopAndClose = async () => {
+  const stopWithin = async (gracePeriodMs: number) => {
+    // graphile-worker's own stop waits for its jobs however long they take, and
+    // logs a failure rather than rejecting.
+    const stopped = runner.stop();
+    const graceEnded = Promise.withResolvers<"grace ended">();
+    const timer = setTimeout(() => {
+      graceEnded.resolve("grace ended");
+    }, gracePeriodMs);
+    const outcome = await Promise.race([stopped, graceEnded.promise]);
+    clearTimeout(timer);
+    if (outcome === "grace ended") {
+      // Fails the jobs still running, which unlocks them with their attempt counted.
+      await runner.kill();
+      await stopped;
+    }
+  };
+  const stopAndClose = async (gracePeriodMs: number) => {
     try {
       // A runner that has already finished refuses to stop again.
       if (!finished) {
-        await runner.stop();
+        await stopWithin(gracePeriodMs);
       }
     } finally {
       await watching;
@@ -105,9 +128,9 @@ export const startWorker = async (options: {
   };
   return Object.freeze({
     isRunning: () => running,
-    stop: () => {
+    stop: ({ gracePeriodMs = defaultJobGracePeriodMs } = {}) => {
       running = false;
-      stopping ??= stopAndClose();
+      stopping ??= stopAndClose(gracePeriodMs);
       return stopping;
     },
   });

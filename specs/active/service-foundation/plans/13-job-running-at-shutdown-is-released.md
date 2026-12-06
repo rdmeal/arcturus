@@ -40,7 +40,7 @@ Implements [ticket 13](../tickets/13-job-running-at-shutdown-is-released.md), pa
   - **Tests** (in `server.test.ts`): `shuts down the same way when a signal arrives before the server is listening`. It asserts exit code 0, and that "worker stopped" and "onClose ran" were logged. Reading those lines to prove the shutdown order is how the existing `onClose` tests already work.
   - **Check:** `vp check`, then `! vp test packages/service-runtime/src/server.test.ts`.
 
-- [ ] **2. Release jobs that outlast a grace period when the worker stops**
+- [~] **2. Release jobs that outlast a grace period when the worker stops**
   - **Goal:** `worker.stop({ gracePeriodMs })` lets running jobs finish for up to `gracePeriodMs`, then hands any still running back to the queue through `runner.kill()`, with the attempt counted and the next run on the normal backoff. The pool closes afterwards, as now. The build stays green.
   - **Files:**
     - `packages/service-runtime/src/worker.ts`: `export const defaultJobGracePeriodMs = 5_000`. `Worker.stop` becomes `(options?: { gracePeriodMs?: number }) => Promise<void>`. `stopAndClose(gracePeriodMs)` races `runner.stop()` against a timer (cleared once stop settles), and on timeout calls `runner.kill()`, then still awaits `watching` and `pool.end()`. Set a `releasing` flag before `kill()`, and in `watching`, don't log "stopped unexpectedly" for a rejection while stopping (already the case), and don't let that rejection reach `stop()`'s caller. Update the JSDoc on `Worker.stop`.

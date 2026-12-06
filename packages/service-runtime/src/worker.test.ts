@@ -1,14 +1,64 @@
+import { setTimeout as sleep } from "node:timers/promises";
+
 import { describe, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { z } from "zod";
 
-import { captureLog } from "../test/capture-log.ts";
+import { captureLog, silenceLog } from "../test/capture-log.ts";
 import { openJobDatabase } from "../test/job-database.ts";
 import { addJob, createTaskList, defineTask, sql, startWorker } from "./index.ts";
+import type { Database } from "./index.ts";
 
 const ERROR = 50;
 
 const countTask = (handler: (deps: unknown, payload: { count: number }) => Promise<void>) =>
   defineTask("testing.count", z.object({ count: z.number() }), handler);
+
+const waitTask = (handler: (deps: unknown, payload: { ms: number }) => Promise<void>) =>
+  defineTask("testing.wait", z.object({ ms: z.number() }), handler);
+
+const jobRow = z.object({
+  attempts: z.number(),
+  lockedAt: z.unknown(),
+  lockedBy: z.unknown(),
+  secondsUntilRun: z.number(),
+});
+
+const jobRows = (db: Database) =>
+  db.read((connection) =>
+    connection.any(sql.type(jobRow)`
+      select
+        attempts,
+        locked_at as "lockedAt",
+        locked_by as "lockedBy",
+        extract(epoch from run_at - now())::float8 as "secondsUntilRun"
+      from graphile_worker.jobs
+    `),
+  );
+
+const otherConnections = (db: Database) =>
+  db.read((connection) =>
+    connection.oneFirst(sql.type(z.object({ count: z.number() }))`
+      select count(*)::int as count
+      from pg_stat_activity
+      where datname = current_database() and pid <> pg_backend_pid()
+    `),
+  );
+
+/** A worker running one wait job, resolving once the job has started. */
+const startWaitJob = async (db: Database, connectionString: string, ms: number) => {
+  const started = Promise.withResolvers<true>();
+  let runs = 0;
+  const task = waitTask(async (_deps, payload) => {
+    runs += 1;
+    started.resolve(true);
+    await sleep(payload.ms);
+  });
+  await db.transaction((connection) => addJob(connection, task, { ms }));
+  const worker = await startWorker({ connectionString, taskList: createTaskList([task], {}) });
+  onTestFinished(() => worker.stop());
+  await started.promise;
+  return { worker, runs: () => runs };
+};
 
 describe("startWorker", () => {
   test("a started worker runs a queued job", async () => {
@@ -19,7 +69,7 @@ describe("startWorker", () => {
       return Promise.resolve();
     });
     const worker = await startWorker({ connectionString, taskList: createTaskList([task], {}) });
-    onTestFinished(worker.stop);
+    onTestFinished(() => worker.stop());
 
     await db.transaction((connection) => addJob(connection, task, { count: 2 }));
 
@@ -41,7 +91,7 @@ describe("startWorker", () => {
       await bothStarted;
     });
     const worker = await startWorker({ connectionString, taskList: createTaskList([task], {}) });
-    onTestFinished(worker.stop);
+    onTestFinished(() => worker.stop());
 
     await db.transaction(async (connection) => {
       await addJob(connection, task, { count: 1 });
@@ -67,7 +117,7 @@ describe("startWorker", () => {
   test("a worker is running until it is stopped", async () => {
     const { connectionString } = await openJobDatabase();
     const worker = await startWorker({ connectionString, taskList: {} });
-    onTestFinished(worker.stop);
+    onTestFinished(() => worker.stop());
     expect(worker.isRunning()).toBe(true);
 
     await worker.stop();
@@ -84,7 +134,7 @@ describe("startWorker", () => {
       process.exitCode = exitCode;
     });
     const worker = await startWorker({ connectionString, taskList: {} });
-    onTestFinished(worker.stop);
+    onTestFinished(() => worker.stop());
 
     // What another process's breaking migration of graphile-worker's schema
     // sends. Sent until it arrives, because the worker may not be listening yet.
@@ -101,6 +151,46 @@ describe("startWorker", () => {
     expect(records().filter((record) => record.level === ERROR)).toMatchObject([
       { msg: "the job worker stopped unexpectedly" },
     ]);
+  });
+
+  test("a job that finishes within the grace period completes, and doesn't run again", async () => {
+    const { db, connectionString } = await openJobDatabase();
+    const { worker, runs } = await startWaitJob(db, connectionString, 100);
+
+    await worker.stop({ gracePeriodMs: 2000 });
+
+    expect(await jobRows(db)).toStrictEqual([]);
+    expect(runs()).toBe(1);
+  });
+
+  test("a job that outlasts the grace period is left queued and unlocked, with its attempt counted", async () => {
+    const { db, connectionString } = await openJobDatabase();
+    silenceLog();
+    // The job's code carries on after it is released, until the test process exits.
+    const { worker } = await startWaitJob(db, connectionString, 60_000);
+
+    await worker.stop({ gracePeriodMs: 200 });
+
+    const [job, ...others] = await jobRows(db);
+    expect(others).toStrictEqual([]);
+    expect(job).toMatchObject({ attempts: 1, lockedAt: null, lockedBy: null });
+    // graphile-worker's backoff after a first attempt is exp(1) seconds, about 2.7.
+    expect(job?.secondsUntilRun).toBeGreaterThan(1.5);
+    expect(job?.secondsUntilRun).toBeLessThan(3);
+  });
+
+  test("stopping with a job past its grace period resolves, and closes the pool", async () => {
+    const { db, connectionString } = await openJobDatabase();
+    silenceLog();
+    const before = await otherConnections(db);
+    const { worker } = await startWaitJob(db, connectionString, 60_000);
+    const stoppedAt = Date.now();
+
+    await worker.stop({ gracePeriodMs: 200 });
+
+    expect(Date.now() - stoppedAt).toBeLessThan(5000);
+    expect(worker.isRunning()).toBe(false);
+    expect(await otherConnections(db)).toBeLessThanOrEqual(before);
   });
 
   test("a worker that is stopped isn't logged as an error", async () => {
