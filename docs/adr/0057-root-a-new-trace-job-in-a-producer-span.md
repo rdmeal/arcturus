@@ -28,6 +28,7 @@ We will root a new-trace job's trace in a producer span:
 
 - One trace shows a new unit of work end to end, retries included, as it does for any other job.
 - The new trace starts with a span that lasts no time, and its start time is when the job was queued, not when it first ran. The gap shows how long the job waited.
+- The producer span is ended before the job is inserted, because its context is part of the payload the insert writes. So if the insert fails, or the transaction rolls back afterwards, Tempo still shows a one-span trace for a job that was never queued. That costs nothing but a stray trace.
 - The link from the producer span is the way from the new trace back to its cause. A backend that doesn't show span links shows the two traces as unrelated, except through context fields such as `matchId`.
 - The producer span's context is stored in the job's payload. Changing how the root is chosen later affects only jobs queued after the change, so for a time the two shapes coexist in a backend.
 - The code is in `packages/service-runtime/src/job-trace.ts`, `newTraceCause`.
