@@ -58,7 +58,7 @@ Implements [ticket 09](../tickets/09-a-messages-trace-shows-in-grafana.md), part
   - **Tests:** in `tracing.test.ts`: `annotated fields reach the active span`; `annotated fields reach log lines without the SDK` stays in `context.test.ts` (already there; check it still passes). Start the file with a request to a served app that asserts a server span is recorded at all, so a span recorder registered too late fails loudly here rather than in step 4.
   - **Check:** `vp check --no-fmt`, then `! vp test packages/service-runtime/src/tracing.test.ts packages/service-runtime/src/context.test.ts`.
 
-- [ ] **3. Name server spans after the matched route**
+- [~] **3. Name server spans after the matched route**
   - **Goal:** each request's server span is named `<METHOD> <route>` with `http.route` set, when a route matched.
   - **Files:** `packages/service-runtime/src/service-app.ts` (`requestLogging`: with a matched `route`, `trace.getActiveSpan()?.updateName(…)` and `setAttribute(ATTR_HTTP_ROUTE, route)`).
   - **Read first:** [ADR 0041](../../../../docs/adr/0041-start-opentelemetry-from-service-runtime-with-import.md).
@@ -143,3 +143,4 @@ Implements [ticket 09](../tickets/09-a-messages-trace-shows-in-grafana.md), part
 
 - 2026-12-06: Dependencies differ from Context. OTel's SDK 3.x merged `sdk-trace-base` and `sdk-trace-node` into `@opentelemetry/sdk-trace` (its `TracerProvider` takes `spanProcessors`, and `SimpleSpanProcessor` takes `{ exporter }`), so that is the one dev dependency. `@opentelemetry/core` is added too, for `W3CTraceContextPropagator`: `addJob` writes and `runJob` reads `_trace` with it directly, not through the global propagator, which does nothing without the SDK and which `OTEL_PROPAGATORS` could change, while ADR 0043 stores W3C `traceparent`. Versions: `sdk-node` and `instrumentation` 0.301.2, the 3.x core packages 3.1.1. The developer ran `vp add`, because pnpm's store is read-only in Claude's sandbox.
 - 2026-12-06: Instrumentations patch a module only when it's next required or imported through a hook, so `test/span-recorder.ts` requires `node:http` once after registering them. The http instrumentation patches shared objects (`Server.prototype.emit`, the request functions), which Vitest's earlier ESM import of `node:http` also sees; `fetch` is reported through `diagnostics_channel` and needs no patch.
+- 2026-12-06: Step 3 moved `requestLogging` from `service-app.ts` into its own `src/request-logging.ts`, because the OTel imports took `service-app.ts` past `import/max-dependencies` (10). Step 10 points the observability pattern's request-logging exemplar there.
