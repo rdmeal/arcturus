@@ -189,9 +189,13 @@ export default defineConfig({
           "vitest/no-restricted-matchers": ["error", snapshotMatcherBans],
           // A test's numbers are its data (ADR 0056).
           "eslint/no-magic-numbers": "off",
-          // A test file grows with its subject's behaviour; the subject's own size is linted (ADR 0056).
-          "eslint/max-lines": "off",
         },
+      },
+      {
+        // Test files only: test-only modules, such as the harness, are sized like production code.
+        files: ["**/*.test.ts"],
+        // A test file grows with its subject's behaviour; the subject's own size is linted (ADR 0056).
+        rules: { "eslint/max-lines": "off" },
       },
       {
         // validateRequest is the one place that wraps zod-validator.

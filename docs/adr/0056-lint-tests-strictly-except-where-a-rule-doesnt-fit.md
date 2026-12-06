@@ -33,10 +33,10 @@ We will lint strictly, as before:
 - **Named picks:** a rule from `restriction` or `style` is turned on by name, with a one-line reason in the config.
 - **Noisy rules:** a rule inside a chosen category that fights our patterns is turned off by name, with a reason. Everything else stays an error.
 
-Tests are linted as strictly as production code on everything that guards correctness and type safety. We will never relax those rules for tests. A rule whose purpose doesn't carry over to tests may be turned off for test-only files by name, with its reason in the config. Today that means:
+Tests are linted as strictly as production code on everything that guards correctness and type safety. We will never relax those rules for tests. A rule whose purpose doesn't carry over to tests may be turned off by name for the test code it doesn't fit, with its reason in the config. Today that means:
 
-- `no-magic-numbers`, because a test's numbers are its data;
-- `max-lines`, because a test file grows with its subject's behaviour, and the subject's own size is linted.
+- `no-magic-numbers`, for all test-only code, because a test's numbers are its data;
+- `max-lines`, for test files (`*.test.ts`) only, because a test file grows with its subject's behaviour, and the subject's own size is linted. Test-only modules, such as the shared harness, its helpers and endpoint mocks, keep it: they are modules with responsibilities of their own, and no subject to mirror.
 
 These are examples, not a closed list. A later rule of the same kind needs only its config line and reason, not a new ADR.
 
