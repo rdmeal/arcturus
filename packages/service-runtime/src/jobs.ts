@@ -1,9 +1,17 @@
+import { context } from "@opentelemetry/api";
 import type { JobHelpers, TaskList as GraphileTaskList } from "graphile-worker";
 import type { DatabaseTransactionConnection } from "slonik";
 import { z } from "zod";
 
 import { annotate, withContextFields } from "./context.ts";
 import { DomainError } from "./domain-error.ts";
+import {
+  inJobSpan,
+  recordFailure,
+  traceKey,
+  withoutTraceKey,
+  withTraceContext,
+} from "./job-trace.ts";
 import { log } from "./log.ts";
 import { isReleased } from "./released-jobs.ts";
 import { sql } from "./sql.ts";
@@ -27,23 +35,6 @@ export interface TaskDefinition<TDeps, TPayload> {
   /** Parses a stored payload and runs the handler with it. */
   readonly run: (deps: TDeps, payload: unknown) => Promise<void>;
 }
-
-/**
- * The payload key `addJob` stores trace context in, so no payload schema may
- * define it (docs/adr/0043-trace-each-decision-through-jobs-as-its-own-trace.md).
- */
-const traceKey = "_trace";
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-const withoutTraceKey = (payload: unknown): unknown => {
-  if (!isRecord(payload) || !Object.hasOwn(payload, traceKey)) {
-    return payload;
-  }
-  const { [traceKey]: _trace, ...rest } = payload;
-  return rest;
-};
 
 /**
  * `never` for a payload type that names the reserved key, so its schema can't
@@ -83,8 +74,9 @@ export const addJob = async <TPayload>(
   payload: NoInfer<TPayload>,
 ): Promise<void> => {
   task.check(payload);
+  const stored = withTraceContext(payload, context.active());
   await connection.query(sql.typeAlias("void")`
-    select from graphile_worker.add_job(${task.name}, ${JSON.stringify(payload)}::json)
+    select from graphile_worker.add_job(${task.name}, ${JSON.stringify(stored)}::json)
   `);
 };
 
@@ -96,30 +88,33 @@ interface JobRun<TDeps> {
 }
 
 const runJob = <TDeps>({ task, deps, payload, helpers: { job } }: JobRun<TDeps>): Promise<void> =>
-  withContextFields(async () => {
-    annotate({ jobId: job.id, taskName: job.task_identifier, attempt: job.attempts });
-    try {
-      await task.run(deps, payload);
-    } catch (error) {
-      // Released at shutdown, so the worker has already logged it, and the
-      // failure of the code carrying on no longer counts as the job's attempt.
-      if (isReleased(job)) {
-        log.debug({ err: error }, "a released job failed after its release");
+  inJobSpan(task.name, payload, (span) =>
+    withContextFields(async () => {
+      annotate({ jobId: job.id, taskName: job.task_identifier, attempt: job.attempts });
+      try {
+        await task.run(deps, payload);
+      } catch (error) {
+        // Released at shutdown, so the worker has already logged it, and the
+        // failure of the code carrying on no longer counts as the job's attempt.
+        if (isReleased(job)) {
+          log.debug({ err: error }, "a released job failed after its release");
+          throw error;
+        }
+        // A domain error means the input can never succeed, so retrying is pointless.
+        if (error instanceof DomainError) {
+          log.warn({ err: error, code: error.code }, "job ended with a domain error");
+          return;
+        }
+        if (job.attempts >= job.max_attempts) {
+          log.error({ err: error }, "job failed on its last attempt");
+        } else {
+          log.warn({ err: error }, "job attempt failed");
+        }
+        recordFailure(span, error);
         throw error;
       }
-      // A domain error means the input can never succeed, so retrying is pointless.
-      if (error instanceof DomainError) {
-        log.warn({ err: error, code: error.code }, "job ended with a domain error");
-        return;
-      }
-      if (job.attempts >= job.max_attempts) {
-        log.error({ err: error }, "job failed on its last attempt");
-      } else {
-        log.warn({ err: error }, "job attempt failed");
-      }
-      throw error;
-    }
-  });
+    }),
+  );
 
 /**
  * At least one task, because graphile-worker's worker pool fails each of its

@@ -42,3 +42,26 @@ export const recordSpans = (): (() => ReadableSpan[]) => {
   const recording = exporter;
   return () => recording.getFinishedSpans();
 };
+
+export const spanNamed = (spans: ReadableSpan[], name: string): ReadableSpan => {
+  const found = spans.find((span) => span.name === name);
+  if (found === undefined) {
+    throw new Error(
+      `No span named "${name}" among ${JSON.stringify(spans.map((span) => span.name))}`,
+    );
+  }
+  return found;
+};
+
+/** The recorded span that is `child`'s parent, in the same trace. */
+export const parentOf = (spans: ReadableSpan[], child: ReadableSpan): ReadableSpan => {
+  const parent = spans.find(
+    (span) =>
+      span.spanContext().traceId === child.spanContext().traceId &&
+      span.spanContext().spanId === child.parentSpanContext?.spanId,
+  );
+  if (parent === undefined) {
+    throw new Error(`No recorded parent for the span "${child.name}"`);
+  }
+  return parent;
+};

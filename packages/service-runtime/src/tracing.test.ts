@@ -1,32 +1,12 @@
-import type { AddressInfo } from "node:net";
-
-import { serve } from "@hono/node-server";
 import { SpanKind, trace } from "@opentelemetry/api";
+import type { ReadableSpan } from "@opentelemetry/sdk-trace";
 import { ATTR_HTTP_ROUTE } from "@opentelemetry/semantic-conventions";
-import type { Hono } from "hono";
-import { describe, expect, onTestFinished, test } from "vite-plus/test";
+import { describe, expect, test } from "vite-plus/test";
 
+import { serveApp } from "../test/serve-app.ts";
 import { recordSpans } from "../test/span-recorder.ts";
 import { withContextFields } from "./context.ts";
 import { annotate, createServiceApp } from "./index.ts";
-
-/** Serves `app` on a free port for the rest of the test, and returns its base URL. */
-const serveApp = async (app: Pick<Hono, "fetch">): Promise<string> => {
-  const listening = Promise.withResolvers<AddressInfo>();
-  const server = serve({ fetch: app.fetch, port: 0 }, (info) => {
-    listening.resolve(info);
-  });
-  onTestFinished(
-    () =>
-      new Promise<void>((resolve) => {
-        server.close(() => {
-          resolve();
-        });
-      }),
-  );
-  const { port } = await listening.promise;
-  return `http://localhost:${String(port)}`;
-};
 
 describe("the span recorder", () => {
   test("records a served request's server span and its fetch's client span", async () => {
@@ -41,7 +21,7 @@ describe("the span recorder", () => {
   });
 });
 
-const serverSpans = (spans: ReturnType<ReturnType<typeof recordSpans>>) =>
+const serverSpans = (spans: ReadableSpan[]) =>
   spans.filter((span) => span.kind === SpanKind.SERVER);
 
 describe("server spans", () => {

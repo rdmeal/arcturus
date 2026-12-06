@@ -1,12 +1,8 @@
-import { EventEmitter } from "node:events";
-
-import { runTaskListOnce } from "graphile-worker";
-import type { TaskList, WorkerEvents } from "graphile-worker";
 import { describe, expect, test } from "vite-plus/test";
 import { z } from "zod";
 
 import { captureLog, silenceLog } from "../test/capture-log.ts";
-import { openJobDatabase } from "../test/job-database.ts";
+import { openJobDatabase, runQueuedJobs } from "../test/job-database.ts";
 import {
   addJob,
   annotate,
@@ -14,33 +10,14 @@ import {
   createTaskList,
   defineTask,
   log,
-  openWorkerPool,
   sql,
   startWorker,
-  workerLogger,
 } from "./index.ts";
 import type { Database } from "./index.ts";
 
 const DEBUG = 20;
 const WARN = 40;
 const ERROR = 50;
-
-/** Runs every job that can run now, and returns the errors the jobs threw. */
-const runQueuedJobs = async (connectionString: string, taskList: TaskList): Promise<unknown[]> => {
-  const errors: unknown[] = [];
-  // oxlint-disable-next-line unicorn/prefer-event-target -- graphile-worker's `events` option is a Node EventEmitter
-  const events: WorkerEvents = new EventEmitter();
-  events.on("job:error", ({ error }) => {
-    errors.push(error);
-  });
-  const pool = openWorkerPool(connectionString);
-  const client = await pool.connect();
-  await runTaskListOnce({ events, logger: workerLogger, noHandleSignals: true }, taskList, client)
-    .promise;
-  client.release();
-  await pool.end();
-  return errors;
-};
 
 const queuedJobs = (db: Database) =>
   db.read((connection) =>
