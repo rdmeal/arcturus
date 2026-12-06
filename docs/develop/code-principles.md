@@ -78,7 +78,7 @@ What isn't here: formatting (the formatter owns it), how a kind of code is writt
 24. **Encapsulate boundary conditions.** Put the `+ 1`, `- 1` and edge checks in one named place (`const lastRound = rounds.length - 1`), not scattered through the code.
 25. **Avoid logical dependency.** A function doesn't rely on something its caller happens to guarantee, such as a list being sorted, unless its types say so. An unstated assumption breaks when a new caller doesn't know about it.
 26. **Declare variables close to their use.** A reader shouldn't have to remember a value for many lines before it matters.
-27. **Write conditions positively.** `if (isFinished)` rather than `if (!isPlaying)`, and the positive branch first, so the reader doesn't have to invert anything in their head. Enforced by `eslint/no-negated-condition` and `unicorn/no-negated-condition`.
+27. **Write conditions positively.** `if (isFinished)` rather than `if (!isPlaying)`, and the positive branch first, so the reader doesn't have to invert anything in their head. Lint catches a negated condition that has an `else`, and a negated ternary, with `eslint/no-negated-condition` and `unicorn/no-negated-condition`. Review judges the rest, such as a negated early return.
 28. **Keep nesting shallow.** Return early rather than wrapping the rest of a function in a branch. Enforced by `eslint/max-depth`, `eslint/no-else-return` and `eslint/no-lonely-if`.
 29. **Explain in code, and comment only the why.** Rename or extract before writing a comment. Keep comments for what the code can't say. See [the TypeScript rule's comments section](../../.claude/rules/typescript.md#comments).
 
