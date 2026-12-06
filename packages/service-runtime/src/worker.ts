@@ -157,7 +157,7 @@ export const startWorker = async (options: {
       );
       releasedJobs += forceFailedJobs.length;
       for (const job of forceFailedJobs) {
-        markReleased(job.id);
+        markReleased(job);
         const fields = { jobId: job.id, taskName: job.task_identifier, attempt: job.attempts };
         // graphile-worker counts an attempt when it takes the job, so one on its
         // last attempt is never taken again.

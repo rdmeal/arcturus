@@ -65,7 +65,7 @@ const runJob = <TDeps>({ task, deps, payload, helpers: { job } }: JobRun<TDeps>)
     } catch (error) {
       // Released at shutdown, so the worker has already logged it, and the
       // failure of the code carrying on no longer counts as the job's attempt.
-      if (isReleased(job.id)) {
+      if (isReleased(job)) {
         log.debug({ err: error }, "a released job failed after its release");
         throw error;
       }
