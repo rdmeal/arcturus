@@ -1,6 +1,6 @@
 ---
 type: spec
-status: in-progress
+status: done
 scopes: [arcturus]
 created: 2026-11-23
 ---
