@@ -50,10 +50,10 @@ export const addJob = async <TPayload>(
 };
 
 interface JobRun<TDeps> {
-  task: TaskDefinition<TDeps, never>;
-  deps: TDeps;
-  payload: unknown;
-  helpers: JobHelpers;
+  readonly task: TaskDefinition<TDeps, never>;
+  readonly deps: TDeps;
+  readonly payload: unknown;
+  readonly helpers: JobHelpers;
 }
 
 const runJob = <TDeps>({ task, deps, payload, helpers: { job } }: JobRun<TDeps>): Promise<void> =>
