@@ -36,7 +36,7 @@ Some behaviour only shows in a real process: how it handles a signal, the code i
 
 ## Related
 
-- [Lint tests strictly, except where a rule's purpose doesn't fit them](../adr/0056-lint-tests-strictly-except-where-a-rule-doesnt-fit.md): why a test file isn't split by its length.
+- [Lint strictly with Oxlint's categories, relaxing tests only where a rule doesn't fit](../adr/0056-lint-strictly-relaxing-tests-only-where-a-rule-doesnt-fit.md): why a test file isn't split by its length.
 - [Test services mostly through their API, in-process](../adr/0032-test-services-through-their-api.md): why lifecycle behaviour is tested separately from services.
 - [Code principles](../develop/code-principles.md): rule 30 (test behaviour, not implementation).
 - [Service API tests](./service-api-test.md)

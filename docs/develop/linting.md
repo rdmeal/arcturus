@@ -13,7 +13,7 @@ How lint works in this repository, and how to silence it when you must. Code is 
 
 ## The rule set
 
-Lint is strict, in code and tests alike: see [Lint tests strictly, except where a rule's purpose doesn't fit them](../adr/0056-lint-tests-strictly-except-where-a-rule-doesnt-fit.md).
+Lint is strict, in code and tests alike: see [Lint strictly with Oxlint's categories, relaxing tests only where a rule doesn't fit](../adr/0056-lint-strictly-relaxing-tests-only-where-a-rule-doesnt-fit.md).
 
 - **Categories:** Oxlint's `correctness`, `suspicious`, `pedantic` and `perf` are on, as errors. `style`, `restriction` and `nursery` are off as categories, because their rules contradict each other or aren't stable.
 - **Plugins:** `unicorn`, `typescript`, `oxc`, `vitest`, `import`, `node` and `promise`.

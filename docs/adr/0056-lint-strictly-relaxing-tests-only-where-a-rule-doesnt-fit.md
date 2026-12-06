@@ -7,7 +7,7 @@ tags: [tooling]
 supersedes: [./0047-lint-with-strict-categories-and-named-picks.md]
 ---
 
-# Lint tests strictly, except where a rule's purpose doesn't fit them
+# Lint strictly with Oxlint's categories, relaxing tests only where a rule doesn't fit
 
 ## Context
 

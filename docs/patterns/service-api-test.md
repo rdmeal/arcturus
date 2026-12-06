@@ -90,7 +90,7 @@ A service's behaviour is tested through its own API, in-process, against the rea
 
 ## Related
 
-- [Lint tests strictly, except where a rule's purpose doesn't fit them](../adr/0056-lint-tests-strictly-except-where-a-rule-doesnt-fit.md): why a test file isn't split by its length.
+- [Lint strictly with Oxlint's categories, relaxing tests only where a rule doesn't fit](../adr/0056-lint-strictly-relaxing-tests-only-where-a-rule-doesnt-fit.md): why a test file isn't split by its length.
 - [Run jobs explicitly in service API tests](../adr/0054-run-jobs-explicitly-in-service-api-tests.md)
 - [Test services mostly through their API, in-process](../adr/0032-test-services-through-their-api.md)
 - [Give every test a fresh database from a migrated template](../adr/0035-give-every-test-a-fresh-database-from-a-template.md)
