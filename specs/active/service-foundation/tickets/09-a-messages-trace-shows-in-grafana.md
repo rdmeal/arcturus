@@ -47,6 +47,7 @@ To make that work:
   - whether `addJob` creates a short producer span for a `newTrace` job, and what the new trace's root span is called;
   - how the empty metric reader list is passed to the SDK;
   - how pino's instrumentation sees the logger configured in ticket 01.
+- **Telemetry must flush before `onClose` returns:** after a shutdown that released jobs, `startServer` exits the process straight after `onClose`, so a flush left to the process exiting by itself would be cut off. See [plan 13's Notes](../plans/13-job-running-at-shutdown-is-released.md#notes).
 - **No service sets telemetry settings of its own:** the entry point takes the service's name and version from its `package.json`.
 - **Decisions:**
   - [Use OpenTelemetry for backend traces and logs](../../../../docs/adr/0038-use-opentelemetry-for-backend-telemetry.md)
