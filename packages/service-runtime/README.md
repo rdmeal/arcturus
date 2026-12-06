@@ -32,11 +32,13 @@ Queues a job for `task` on a transaction's connection, through `graphile_worker.
 
 ### `createTaskList(tasks, deps)`, `TaskList` and `workerLogger`
 
-Builds graphile-worker's `TaskList` from task definitions, each running its handler with `deps`. It throws if two tasks share a name. While a job runs, its log lines carry `jobId`, `taskName` and `attempt`. A payload that doesn't match the task's schema fails the job. A `DomainError` from the handler is logged at `warn` with its `code`, and the job completes without retrying; any other error is logged, at `warn` if the job will be retried and `error` on its last attempt, then rethrown, so graphile-worker retries the job with backoff. `workerLogger` is the logger the worker passes to graphile-worker: its lines go to `log`, with its `info` lines and its own line for a failed attempt at `debug`. It keeps only the error from a line's data, so a job's payload is never logged.
+Builds graphile-worker's `TaskList` from task definitions, each running its handler with `deps`. It throws if two tasks share a name. While a job runs, its log lines carry `jobId`, `taskName` and `attempt`. A payload that doesn't match the task's schema fails the job. A `DomainError` from the handler is logged at `warn` with its `code`, and the job completes without retrying; any other error is logged, at `warn` if the job will be retried and `error` on its last attempt, then rethrown, so graphile-worker retries the job with backoff. A job that was released at shutdown is logged only at `debug` if its code fails afterwards. `workerLogger` sends graphile-worker's lines to `log`, with its `info` lines and its own line for a failed attempt at `debug`, for code that runs jobs without `startWorker`. It keeps only the error from a line's data, so a job's payload is never logged. `startWorker` gives each worker a logger that works the same way.
 
-### `startWorker({ connectionString, taskList, concurrency? })` and `Worker`
+### `startWorker({ connectionString, taskList, concurrency? })`, `Worker` and `defaultJobGracePeriodMs`
 
-Starts graphile-worker on the service's database, without its own signal handlers, running up to `concurrency` jobs at once (5 by default), and resolves to a `Worker` with `isRunning()` and `stop()`. `isRunning()` turns false when `stop()` is called, or if the worker stops by itself, which is logged at `error`. `stop()` stops taking jobs and resolves once the jobs in progress have finished and the worker's pool has closed. Pass the worker to `startServer`, which stops it.
+Starts graphile-worker on the service's database, without its own signal handlers, running up to `concurrency` jobs at once (5 by default), and resolves to a `Worker` with `isRunning()`, `stop()` and `hasReleasedJobs()`. `taskList` needs at least one task: graphile-worker fails every worker of a pool with none. `isRunning()` turns false when `stop()` is called, or if the worker stops by itself, which is logged at `error`.
+
+`stop({ gracePeriodMs? })` stops taking jobs and gives the jobs in progress `gracePeriodMs` to finish (`defaultJobGracePeriodMs`, 5 seconds, by default). Any still running then are released: they're handed back to the queue with their attempt counted, to run again after graphile-worker's normal backoff. Each is logged once at `warn`, with `jobId`, `taskName` and `attempt`, and graphile-worker's own errors about the release go to `debug`. Releasing a job can't stop its code, which carries on until the process exits. `stop()` resolves once the worker's pool has closed, and `hasReleasedJobs()` is then true if it released any. Pass the worker to `startServer`, which stops it.
 
 ### `openWorkerPool(connectionString, { max? })`
 
@@ -72,9 +74,11 @@ Adds `fields` (string, number or boolean values) to every later log line of the 
 
 `configureLog({ level, format, destination? })` sets its level and format (`json` or `pretty`), and optionally where it writes instead of stdout. `main.ts` calls it with the service's `config.log` before creating anything else.
 
-### `startServer({ app, port, shutdownTimeoutMs?, worker?, onClose? })`
+### `startServer({ app, port, shutdownTimeoutMs?, jobGracePeriodMs?, worker?, onClose? })`
 
-Serves `app` on `port` (`0` picks a free one) and resolves to `{ port, close }` once it's listening. On SIGTERM or SIGINT it stops accepting connections and, at the same time, drains requests in flight and stops `worker`. Then it runs `onClose`, such as closing the database pool, even if the worker failed to stop. A failure of either is logged at `error`. If it can't listen, such as when the port is in use, it stops `worker`, runs `onClose` and rejects. After a signal, it exits with 0 when nothing is left running, or 1 if the worker failed to stop, `onClose` failed or shutting down takes longer than `shutdownTimeoutMs` (10 seconds by default).
+Serves `app` on `port` (`0` picks a free one) and resolves to `{ port, close }` once it's listening. It handles SIGTERM and SIGINT from the moment it's called. On either, it stops accepting connections and, at the same time, drains requests in flight and stops `worker`, giving its jobs `jobGracePeriodMs` to finish before they're released (see `startWorker`). Then it runs `onClose`, such as closing the database pool, even if the worker failed to stop. A failure of either is logged at `error`. If it can't listen, such as when the port is in use, it stops `worker`, runs `onClose` and rejects. It also rejects if a signal shuts it down before it's listening.
+
+After a signal, it exits with 0 when nothing is left running, or 1 if the worker failed to stop, `onClose` failed or shutting down takes longer than `shutdownTimeoutMs` (10 seconds by default). If the worker released jobs, it exits as soon as `onClose` has finished, so that their code stops. `jobGracePeriodMs` (5 seconds by default) must be less than `shutdownTimeoutMs`, or `startServer` throws, so that jobs can be released before the time limit.
 
 ### `parseSettings(schema, source)`, `logSettings` and `ConfigError`
 
@@ -86,4 +90,4 @@ The entry point a service's `dev` and `start` scripts load with `node --import`,
 
 ## Testing
 
-From the repository root, with Docker running, `vp test packages/service-runtime`. The database and job tests use their own databases from [`@arcturus/test-database`](../test-database/README.md). The shutdown tests start a real server from `test/fixtures/server.ts`, following the [child process test](../../docs/patterns/child-process-test.md) pattern.
+From the repository root, with Docker running, `vp test packages/service-runtime`. The database and job tests use their own databases from [`@arcturus/test-database`](../test-database/README.md). The shutdown tests start a real server from `test/fixtures/server.ts`, and the job release tests a real service with a worker and database pool from `test/fixtures/service.ts`, following the [child process test](../../docs/patterns/child-process-test.md) pattern.

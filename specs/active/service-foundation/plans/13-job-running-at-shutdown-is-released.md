@@ -81,7 +81,7 @@ Implements [ticket 13](../tickets/13-job-running-at-shutdown-is-released.md), pa
     - `throws when the job grace period isn't shorter than the shutdown limit`: in-process, no child.
   - **Check:** `vp check`, then `! vp test packages/service-runtime`.
 
-- [ ] **5. Document job release**
+- [x] **5. Document job release**
   - **Goal:** the docs say how jobs are released at shutdown, and that a released job's work may happen twice.
   - **Files:**
     - `docs/patterns/background-job.md`: a new rule under Running. At shutdown, a job gets a grace period (`jobGracePeriodMs`, 5 s by default) and is then released to retry on its normal backoff. Releasing can't stop its code, which may still finish its work, so the work may happen twice, which its idempotent handler (rule 9) must tolerate. Add the exemplar for release: `packages/service-runtime/src/worker.ts`, `startWorker`.
