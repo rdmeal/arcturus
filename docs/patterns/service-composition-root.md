@@ -43,7 +43,7 @@ Every service builds its dependencies by hand in one place, at startup, and pass
 ### Lifecycle and health
 
 16. The HTTP server and the job worker run in the same process, started from the same `main.ts`.
-17. Lifecycle comes from `packages/service-runtime`: starting the server, graceful shutdown on SIGTERM and SIGINT (stop accepting connections, drain requests in flight while the worker stops, end the pool, then flush and shut down telemetry, all within a hard timeout), and the health endpoints, mounted by `createServiceApp()`. Services don't write their own. `service-runtime` doesn't load config; each service owns its schema.
+17. Lifecycle comes from `packages/service-runtime`: starting the server, graceful shutdown on SIGTERM and SIGINT (stop accepting connections, drain requests in flight while the worker stops, giving its jobs a grace period and then releasing any still running, end the pool, then flush and shut down telemetry, all within a hard timeout), and the health endpoints, mounted by `createServiceApp()`. Services don't write their own. `service-runtime` doesn't load config; each service owns its schema.
 18. Every service exposes `/health/live`, which checks nothing and answers if the process is up, and `/health/ready`, which checks only the service's own database and worker. Neither checks other services, so one service going down never marks the others unready. Neither is exposed through the reverse proxy.
 19. A service without a database (most agent services) uses only the server, shutdown and health parts of `service-runtime`. Its readiness then checks nothing.
 

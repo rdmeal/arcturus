@@ -16,6 +16,7 @@ import {
   log,
   openWorkerPool,
   sql,
+  startWorker,
   workerLogger,
 } from "./index.ts";
 import type { Database } from "./index.ts";
@@ -145,6 +146,37 @@ describe("createTaskList", () => {
     expect(await queuedJobs(db)).toStrictEqual([]);
     expect(records()).toContainEqual(
       expect.objectContaining({ level: WARN, code: "already-counted", taskName: "testing.count" }),
+    );
+  });
+
+  test("a job released by another worker doesn't change how a job with the same ID is logged", async () => {
+    const records = captureLog();
+    const released = await openJobDatabase();
+    const started = Promise.withResolvers<true>();
+    const neverEnds = Promise.withResolvers<undefined>().promise;
+    const longTask = countTask(async () => {
+      started.resolve(true);
+      await neverEnds;
+    });
+    await released.db.transaction((connection) => addJob(connection, longTask, { count: 1 }));
+    const worker = await startWorker({
+      connectionString: released.connectionString,
+      taskList: createTaskList([longTask], {}),
+    });
+    await started.promise;
+    await worker.stop({ gracePeriodMs: 100 });
+    // A fresh database numbers its jobs from 1 again.
+    const { db, connectionString } = await openJobDatabase();
+    const task = countTask(() =>
+      Promise.reject(new ConflictError("already-counted", "This count has already been made.")),
+    );
+    await db.transaction((connection) => addJob(connection, task, { count: 1 }));
+
+    await runQueuedJobs(connectionString, createTaskList([task], {}));
+
+    expect(await queuedJobs(db)).toStrictEqual([]);
+    expect(records()).toContainEqual(
+      expect.objectContaining({ level: WARN, code: "already-counted", jobId: "1" }),
     );
   });
 

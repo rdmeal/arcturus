@@ -3,27 +3,46 @@ import { createServer } from "node:http";
 import { getRequestListener } from "@hono/node-server";
 
 import { log } from "./log.ts";
+import { defaultJobGracePeriodMs } from "./worker.ts";
 import type { Worker } from "./worker.ts";
 
 const idleSweepIntervalMs = 20;
 
 /**
- * Serves `app`, resolving once it is listening. On SIGTERM or SIGINT it shuts
- * down gracefully, so the process exits 0 once nothing is left running, or it
- * exits 1 if that outlasts `shutdownTimeoutMs`. `worker` is stopped while the
- * server drains its requests, so its jobs have the whole timeout to finish.
+ * Serves `app`, resolving once it is listening. On SIGTERM or SIGINT, from the
+ * moment it is called, it shuts down gracefully, so the process exits 0 once
+ * nothing is left running, or it exits 1 if that outlasts `shutdownTimeoutMs`. `worker` is stopped while the
+ * server drains its requests, and its jobs get `jobGracePeriodMs` to finish.
+ * Any still running then are released, and once shutdown has finished, the
+ * process exits at once, so their code stops running.
  * `onClose` runs once both have finished, to release what requests and jobs
  * used, such as the database pool. If the server can't listen, both are closed
- * the same way, and it rejects.
+ * the same way, and it rejects. If a signal shuts it down before it is
+ * listening, it resolves to nothing, because that is a clean stop, not a
+ * failure for the caller to handle.
  */
 export const startServer = (options: {
   app: { fetch: (req: Request) => Response | Promise<Response> };
   port: number;
   shutdownTimeoutMs?: number;
+  /** With a `worker`, less than `shutdownTimeoutMs`, so that jobs still running can be released in time. */
+  jobGracePeriodMs?: number;
   worker?: Worker;
   onClose?: () => Promise<void>;
-}): Promise<{ port: number; close: () => Promise<void> }> => {
-  const { app, port, shutdownTimeoutMs = 10_000, worker, onClose } = options;
+}): Promise<{ port: number; close: () => Promise<void> } | void> => {
+  const {
+    app,
+    port,
+    shutdownTimeoutMs = 10_000,
+    jobGracePeriodMs = defaultJobGracePeriodMs,
+    worker,
+    onClose,
+  } = options;
+  if (worker !== undefined && jobGracePeriodMs >= shutdownTimeoutMs) {
+    throw new Error(
+      `jobGracePeriodMs (${String(jobGracePeriodMs)}) must be less than shutdownTimeoutMs (${String(shutdownTimeoutMs)})`,
+    );
+  }
   // Built here rather than by `serve`, whose return type includes HTTP/2
   // servers, which have no `closeIdleConnections`.
   const listener = getRequestListener(app.fetch);
@@ -34,7 +53,7 @@ export const startServer = (options: {
 
   const stopWorker = async () => {
     try {
-      await worker?.stop();
+      await worker?.stop({ gracePeriodMs: jobGracePeriodMs });
     } catch (error) {
       log.error({ err: error }, "the job worker failed to stop");
       process.exitCode = 1;
@@ -50,6 +69,8 @@ export const startServer = (options: {
     }
   };
 
+  // Ends the start without a server, until the server is listening.
+  let endStart: (() => void) | undefined;
   let closing: Promise<void> | undefined;
   const close = () => {
     closing ??= (async () => {
@@ -68,6 +89,7 @@ export const startServer = (options: {
       await Promise.all([stopped, stopWorker()]);
       clearInterval(sweep);
       await runOnClose();
+      endStart?.();
     })();
     return closing;
   };
@@ -78,12 +100,30 @@ export const startServer = (options: {
       process.exit(1);
     }, shutdownTimeoutMs);
     timer.unref();
-    // No exit after a clean close: the process exits once its output and telemetry have flushed.
-    void close();
+    void (async () => {
+      await close();
+      // A released job's code holds the process open, and must not carry on.
+      // Otherwise there's no exit: the process exits once its output and
+      // telemetry have flushed.
+      if (worker?.hasReleasedJobs() === true) {
+        // oxlint-disable-next-line unicorn/no-process-exit -- a released job's code must stop, and only exiting stops it
+        process.exit();
+      }
+    })();
   };
 
+  // Registered before listening, so a signal sent once the caller has started
+  // its worker, before the server is listening, still shuts both down.
+  process.once("SIGTERM", shutdown);
+  process.once("SIGINT", shutdown);
+
   return new Promise((resolve, reject) => {
+    endStart = () => {
+      resolve();
+    };
     const fail = async (error: Error) => {
+      process.off("SIGTERM", shutdown);
+      process.off("SIGINT", shutdown);
       await stopWorker();
       await runOnClose();
       reject(error);
@@ -94,16 +134,12 @@ export const startServer = (options: {
     server.once("error", onError);
     server.listen(port, () => {
       server.off("error", onError);
+      endStart = undefined;
       const address = server.address();
       if (address === null || typeof address === "string") {
         reject(new Error(`Expected a TCP address, got ${String(address)}`));
         return;
       }
-      // Registered before `listening` is logged, so a signal sent as soon as a
-      // caller sees that line is already handled.
-      process.once("SIGTERM", shutdown);
-      process.once("SIGINT", shutdown);
-
       log.info({ port: address.port }, "listening");
       resolve({ port: address.port, close });
     });

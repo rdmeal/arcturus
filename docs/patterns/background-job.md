@@ -42,12 +42,14 @@ A job is a slice whose entry point is a graphile-worker task instead of a route.
 14. A service's worker runs several jobs at once, and no order between jobs is guaranteed. `startWorker`'s `concurrency` option sets how many, for a service that needs something other than the default.
 15. A job gets 25 attempts over about 4 days, graphile-worker's default. Throw a domain error (rule 10) only for a failure that can never succeed, because it ends the job at once. The handler decides that: a client reports what the neighbour answered, and only statuses that mean the request itself is refused, such as 409 and 422, end the job.
 16. After its last attempt, a job is logged as an error, stays in graphile-worker's table and never runs again. If giving up matters to the domain, the slice records that outcome itself. Work with its own deadline checks the deadline in its handler, rather than relying on the number of attempts.
+17. At shutdown, a running job gets a grace period to finish (`startServer`'s `jobGracePeriodMs`, 5 seconds by default). A job still running after that is released: handed back to the queue with its attempt counted, to retry after the normal backoff, and logged once as a warning. A job released on its last attempt never runs again, and is logged as an error instead, as rule 16's are. Releasing it can't stop its code, which may still finish its work before the process exits, so a released job's work can happen twice. Its idempotent handler (rule 9) must tolerate that.
 
 ## Exemplar
 
 - `services/example/src/messaging/deliver-message/`, `deliverMessageTask` and `deliverMessage`: the task defined with its payload schema, and a handler that checks the message's state before calling out, calls out outside any transaction, ends the job when the neighbour refuses the request, then writes in its own transaction.
 - `services/example/src/messaging/send-message/handler.ts`, `sendMessage`: `addJob` with the task definition, inside the transaction that inserts the message.
 - `services/example/src/tasks.ts`, `tasks`: the task registry, which `services/example/src/main.ts` turns into the worker's task list.
+- `packages/service-runtime/src/worker.ts`, `startWorker`: the grace period and the release of jobs still running at shutdown (rule 17).
 
 ## Related
 

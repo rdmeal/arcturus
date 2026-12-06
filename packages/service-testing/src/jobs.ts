@@ -96,5 +96,6 @@ export const createTestWorker = (): Worker => {
       running = false;
       return Promise.resolve();
     },
+    hasReleasedJobs: () => false,
   });
 };

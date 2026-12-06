@@ -2,10 +2,12 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { cloneDatabase } from "@arcturus/test-database";
 import { describe, expect, onTestFinished, test } from "vite-plus/test";
+import { z } from "zod";
 
 import { captureLog } from "../test/capture-log.ts";
 import { annotate } from "./context.ts";
 import { createDatabase } from "./database.ts";
+import { createTaskList, defineTask } from "./jobs.ts";
 import { createServiceApp } from "./service-app.ts";
 import { startWorker } from "./worker.ts";
 
@@ -122,7 +124,12 @@ describe("readiness", () => {
       prefix: "runtime",
       onCleanup: onTestFinished,
     });
-    const worker = await startWorker({ connectionString, taskList: {} });
+    // graphile-worker fails every worker of a pool with no tasks.
+    const idleTask = defineTask("testing.idle", z.object({}), () => Promise.resolve());
+    const worker = await startWorker({
+      connectionString,
+      taskList: createTaskList([idleTask], {}),
+    });
     await worker.stop();
 
     const response = await createServiceApp({ worker }).request("/health/ready");

@@ -2,11 +2,13 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { createServiceApp, log, startServer } from "../../src/index.ts";
 
-// A tiny service for the shutdown tests: `node server.ts <shutdownTimeoutMs> <fails>`,
-// where the last argument says what fails as it shuts down: `nothing`, `worker` or `onClose`.
+// A tiny service for the shutdown tests: `node server.ts <shutdownTimeoutMs> <fails> [signal-before-listen]`,
+// where `fails` says what fails as it shuts down: `nothing`, `worker` or `onClose`.
+// With `signal-before-listen`, it runs the SIGTERM listeners as soon as it has called `startServer`.
 // It logs `listening` with the bound port, which the tests read from stdout.
 const shutdownTimeoutMs = Number(process.argv[2]);
 const fails = process.argv[3];
+const signalBeforeListen = process.argv[4] === "signal-before-listen";
 
 const app = createServiceApp().get("/slow", async (c) => {
   await sleep(Number(c.req.query("ms")));
@@ -14,12 +16,15 @@ const app = createServiceApp().get("/slow", async (c) => {
   return c.json({ status: "done" });
 });
 
-await startServer({
+const starting = startServer({
   app,
   port: 0,
   shutdownTimeoutMs,
+  // With a worker, it must be shorter than the time limit. The fake worker doesn't use it.
+  jobGracePeriodMs: shutdownTimeoutMs / 2,
   worker: {
     isRunning: () => true,
+    hasReleasedJobs: () => false,
     stop: () => {
       if (fails === "worker") {
         return Promise.reject(new Error("the worker didn't stop"));
@@ -36,3 +41,11 @@ await startServer({
     return Promise.resolve();
   },
 });
+if (signalBeforeListen) {
+  // What a real SIGTERM runs, at a moment a real one can't be timed: before the
+  // server is listening. A real one sent before any listener exists ends the
+  // process at once.
+  process.emit("SIGTERM", "SIGTERM");
+}
+// Not caught, as in a service's `main.ts`.
+await starting;
