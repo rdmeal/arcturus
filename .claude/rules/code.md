@@ -3,7 +3,13 @@ paths:
   - "**/*.ts"
   - "**/*.tsx"
   - "**/*.sql"
+  - "**/*.sh"
+  - "**/*.mjs"
+  - "**/*.cjs"
+  - ".vite-hooks/**"
   - ".github/**/*.yml"
+  - ".github/**/*.yaml"
+  - "**/compose.yaml"
 ---
 
 # Code
