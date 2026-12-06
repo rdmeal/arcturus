@@ -39,14 +39,14 @@ Implements [ticket 09](../tickets/09-a-messages-trace-shows-in-grafana.md), part
 
 ## Steps
 
-- [~] **1. Reserve the `_trace` payload key**
+- [x] **1. Reserve the `_trace` payload key**
   - **Goal:** no payload schema can define `_trace`, and handlers never see it, before anything writes it. The build stays green.
   - **Files:** `packages/service-runtime/src/jobs.ts` (a `traceKey = "_trace"` constant; `defineTask`'s `TSchema` constrained so its output can't have `_trace`, e.g. `TSchema extends z.ZodType<{ _trace?: never }>`; `defineTask` throws for an object schema whose shape has `_trace`; `run` removes `_trace` from an object payload before parsing).
   - **Read first:** [background job](../../../../docs/patterns/background-job.md) rule 11; [ADR 0043](../../../../docs/adr/0043-trace-each-decision-through-jobs-as-its-own-trace.md).
   - **Tests:** in `packages/service-runtime/src/jobs.test.ts`: `a payload schema that defines _trace is refused` (with `@ts-expect-error` on the call, and the runtime throw); `a handler never sees _trace, even with a strict schema`.
   - **Check:** `vp check --no-fmt`, then the user runs `! vp test packages/service-runtime/src/jobs.test.ts`.
 
-- [~] **2. `annotate` sets the fields on the active span**
+- [x] **2. `annotate` sets the fields on the active span**
   - **Goal:** annotated fields reach the active span as `arcturus.`-prefixed snake_case attributes, and still reach log lines without the SDK. Sets up the span recorder and the instrumentation list the later steps use.
   - **Files:**
     - `packages/service-runtime/package.json` (the OTel dependencies from Context, each checked under ADR 0020).
@@ -58,35 +58,35 @@ Implements [ticket 09](../tickets/09-a-messages-trace-shows-in-grafana.md), part
   - **Tests:** in `tracing.test.ts`: `annotated fields reach the active span`; `annotated fields reach log lines without the SDK` stays in `context.test.ts` (already there; check it still passes). Start the file with a request to a served app that asserts a server span is recorded at all, so a span recorder registered too late fails loudly here rather than in step 4.
   - **Check:** `vp check --no-fmt`, then `! vp test packages/service-runtime/src/tracing.test.ts packages/service-runtime/src/context.test.ts`.
 
-- [~] **3. Name server spans after the matched route**
+- [x] **3. Name server spans after the matched route**
   - **Goal:** each request's server span is named `<METHOD> <route>` with `http.route` set, when a route matched.
   - **Files:** `packages/service-runtime/src/service-app.ts` (`requestLogging`: with a matched `route`, `trace.getActiveSpan()?.updateName(…)` and `setAttribute(ATTR_HTTP_ROUTE, route)`).
   - **Read first:** [ADR 0041](../../../../docs/adr/0041-start-opentelemetry-from-service-runtime-with-import.md).
   - **Tests:** in `tracing.test.ts`: `a server span is named after the matched route, with http.route set`; `an unmatched request's span keeps its name and has no http.route`.
   - **Check:** `vp check --no-fmt`, then `! vp test packages/service-runtime/src/tracing.test.ts`.
 
-- [~] **4. Jobs continue the trace that queued them**
+- [x] **4. Jobs continue the trace that queued them**
   - **Goal:** HTTP → job → HTTP is one trace, and a job's retries are sibling spans.
   - **Files:** `packages/service-runtime/src/jobs.ts` (`addJob` writes the active context's `traceparent` and `tracestate`, through the API's W3C propagator, into the payload's `_trace` after `check`; `runJob` extracts it and runs the task in a `SpanKind.CONSUMER` span `process <task name>`, with the job ID and attempt as attributes (messaging semantic conventions where they fit), the exception recorded and status set to error when the attempt fails, ended in every case, with the context scope opened inside the span so `annotate` reaches it).
   - **Read first:** [background job](../../../../docs/patterns/background-job.md) rules 11 and 13; [ADR 0043](../../../../docs/adr/0043-trace-each-decision-through-jobs-as-its-own-trace.md); `packages/service-runtime/test/job-database.ts`.
   - **Tests:** in `tracing.test.ts`, with a served app on the test database and a worker: `HTTP to job to HTTP is one trace` (a route queues a job, the job `fetch`es a second route; the server, consumer, client and second server spans share a trace ID and chain as parents); `a job's retries are sibling spans` (a task that fails once, re-run after its backoff is cleared, two consumer spans with the same parent and their attempts); `annotated fields reach the job's span`. Also `a job queued outside any span starts its own trace`.
   - **Check:** `vp check --no-fmt`, then `! vp test packages/service-runtime/src/tracing.test.ts packages/service-runtime/src/jobs.test.ts`.
 
-- [~] **5. `newTrace` starts a new trace linked to its cause**
+- [x] **5. `newTrace` starts a new trace linked to its cause**
   - **Goal:** `addJob(…, { newTrace: true })` puts the job in a new trace, rooted at a `create <task name>` producer span linked to the cause.
   - **Files:** `packages/service-runtime/src/jobs.ts` (`addJob` gains `options?: { newTrace?: boolean }`; with it, starts a `SpanKind.PRODUCER` span `create <task name>` with `root: true` and a link to the active span, ends it at once, and writes its context to `_trace`).
   - **Read first:** [background job](../../../../docs/patterns/background-job.md) rule 12; [ADR 0043](../../../../docs/adr/0043-trace-each-decision-through-jobs-as-its-own-trace.md).
   - **Tests:** in `packages/service-runtime/src/job-tracing.test.ts`: `a newTrace job starts a new trace linked to its cause`; `a newTrace job's retries are siblings in its new trace`.
   - **Check:** `vp check --no-fmt`, then `! vp test packages/service-runtime/src/tracing.test.ts`.
 
-- [~] **6. `withSpan` for slow work nothing else traces**
+- [x] **6. `withSpan` for slow work nothing else traces**
   - **Goal:** `withSpan(name, fn)` exists as observability rule 15 describes, and its span carries the current context fields.
   - **Files:** `packages/service-runtime/src/context.ts` or a new `src/spans.ts` (`withSpan<T>(name: string, fn: () => Promise<T>): Promise<T>`: starts an active span with `spanAttributes(currentContextFields())`, records a thrown error and sets status to error, ends the span in every case, rethrows); `packages/service-runtime/src/index.ts` (export it).
   - **Read first:** [observability](../../../../docs/patterns/observability.md) rules 14–16.
   - **Tests:** in `tracing.test.ts`: `withSpan's span is a child of the active span and carries the context fields`; `withSpan records a thrown error and ends its span`; `fields annotated inside withSpan reach its span`.
   - **Check:** `vp check --no-fmt`, then `! vp test packages/service-runtime/src/tracing.test.ts`.
 
-- [~] **7. Flush telemetry last at shutdown**
+- [x] **7. Flush telemetry last at shutdown**
   - **Goal:** graceful shutdown flushes telemetry as its last step, after `onClose`, including in a shutdown that released jobs, inside `shutdownTimeoutMs`.
   - **Files:**
     - `packages/service-runtime/src/telemetry-shutdown.ts` (new: `onTelemetryShutdown(fn: () => Promise<void>): void` and `shutdownTelemetry(): Promise<void>`, a no-op when nothing is registered; a failure is written to stderr, since the logger may already be cut off, and sets `process.exitCode = 1`).
@@ -96,7 +96,7 @@ Implements [ticket 09](../tickets/09-a-messages-trace-shows-in-grafana.md), part
   - **Tests:** in `packages/service-runtime/src/server.test.ts`: `telemetry is flushed after onClose`; `telemetry is flushed before the exit that follows released jobs`.
   - **Check:** `vp check --no-fmt`, then `! vp test packages/service-runtime/src/server.test.ts`.
 
-- [~] **8. The real telemetry entry point**
+- [x] **8. The real telemetry entry point**
   - **Goal:** `@arcturus/service-runtime/telemetry` starts OpenTelemetry for real: the ESM hook, the resource from the service's `package.json`, the instrumentations, metrics off by default, and its flush registered.
   - **Files:**
     - `packages/service-runtime/src/telemetry.ts` (replace the placeholder and its disable comment: `module.register` of `@opentelemetry/instrumentation/hook.mjs`; read `name` and `version` from the `package.json` in `process.cwd()`, the service's directory under its `dev` and `start` scripts; `new NodeSDK({ resource, instrumentations: instrumentations(), metricReaders: metricReaders(process.env) })`, `start()`, `onTelemetryShutdown(() => sdk.shutdown())`).
@@ -128,16 +128,16 @@ Implements [ticket 09](../tickets/09-a-messages-trace-shows-in-grafana.md), part
 
 - [x] `vp run infra:up` starts otel-lgtm, digest-pinned, with Grafana on port 3300 and OTLP on 4317 and 4318. `infra:up` still waits only for Postgres: proven by step 9's check and `compose.yaml`.
 - [x] Manual check, recorded in the pull request: with `vp run dev` running, sending one message produces a single trace in Grafana with the request, queries, the job, the outbound `fetch` and the inbox request, with log lines linked: the developer runs it and records it in the PR.
-- [~] Server spans are named after the matched route, with `http.route` set: proven by `a server span is named after the matched route, with http.route set` in `packages/service-runtime/src/tracing.test.ts`.
-- [~] Metrics are off unless `OTEL_METRICS_EXPORTER` is set, without the service writing to `process.env`: proven by `metrics are off unless OTEL_METRICS_EXPORTER is set` in `packages/service-runtime/src/metric-readers.test.ts`.
-- [~] The runtime's own tests, using an in-memory span exporter, show that:
-  - [~] HTTP → job → HTTP is one trace: proven by `a request, the job it queues and the request the job makes are one trace` in `packages/service-runtime/src/job-tracing.test.ts`;
-  - [~] a `newTrace` job starts a new trace with a link to its cause: proven by `a newTrace job starts a new trace linked to its cause` in `job-tracing.test.ts`;
-  - [~] retries appear as sibling spans: proven by `a job's retries are sibling spans` in `job-tracing.test.ts`;
-  - [~] annotated fields reach the span: proven by `annotated fields reach the active span` in `tracing.test.ts` and `annotated fields reach the job's span` in `job-tracing.test.ts`.
-- [~] No payload schema can define the reserved trace key, and handlers never see it: proven by `a payload schema that defines _trace is refused` and `a handler never sees _trace, even with a strict schema` in `packages/service-runtime/src/jobs.test.ts`.
-- [~] Telemetry is flushed last at shutdown: proven by `telemetry is flushed after onClose` and `telemetry is flushed before the exit that follows released jobs` in `packages/service-runtime/src/server.test.ts`.
-- [~] The local development guide says where to open Grafana and where to find traces and logs: `docs/develop/local-development.md`, step 10.
+- [x] Server spans are named after the matched route, with `http.route` set: proven by `a server span is named after the matched route, with http.route set` in `packages/service-runtime/src/tracing.test.ts`.
+- [x] Metrics are off unless `OTEL_METRICS_EXPORTER` is set, without the service writing to `process.env`: proven by `metrics are off unless OTEL_METRICS_EXPORTER is set` in `packages/service-runtime/src/metric-readers.test.ts`.
+- [x] The runtime's own tests, using an in-memory span exporter, show that:
+  - [x] HTTP → job → HTTP is one trace: proven by `a request, the job it queues and the request the job makes are one trace` in `packages/service-runtime/src/job-tracing.test.ts`;
+  - [x] a `newTrace` job starts a new trace with a link to its cause: proven by `a newTrace job starts a new trace linked to its cause` in `job-tracing.test.ts`;
+  - [x] retries appear as sibling spans: proven by `a job's retries are sibling spans` in `job-tracing.test.ts`;
+  - [x] annotated fields reach the span: proven by `annotated fields reach the active span` in `tracing.test.ts` and `annotated fields reach the job's span` in `job-tracing.test.ts`.
+- [x] No payload schema can define the reserved trace key, and handlers never see it: proven by `a payload schema that defines _trace is refused` and `a handler never sees _trace, even with a strict schema` in `packages/service-runtime/src/jobs.test.ts`.
+- [x] Telemetry is flushed last at shutdown: proven by `telemetry is flushed after onClose` and `telemetry is flushed before the exit that follows released jobs` in `packages/service-runtime/src/server.test.ts`.
+- [x] The local development guide says where to open Grafana and where to find traces and logs: `docs/develop/local-development.md`, step 10.
 
 ## Notes
 
