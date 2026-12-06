@@ -34,7 +34,7 @@ Implements [ticket 14](../tickets/14-a-worker-cant-start-without-tasks.md), part
   - **Tests:** none new. The existing tests must still type-check.
   - **Check:** `vp check --no-fmt`
 
-- [ ] **2. `startWorker` requires a task list built by `createTaskList`**
+- [~] **2. `startWorker` requires a task list built by `createTaskList`**
   - **Goal:** `startWorker` given a task list not built by `createTaskList`, such as `{}`, fails the type check. Every existing call still type-checks, and the build stays green.
   - **Files:**
     - `packages/service-runtime/src/jobs.ts`: replace `export type { TaskList } from "graphile-worker"` with an exported branded type, for example `export type TaskList = GraphileTaskList & { readonly [taskListBrand]: true }`, where `declare const taskListBrand: unique symbol` and `GraphileTaskList` is graphile-worker's `TaskList` imported under another name. Add a comment saying why it's branded: only `createTaskList` makes one, so a hand-written list, empty or not, can't reach `startWorker`. `createTaskList` returns `TaskList`, built as graphile-worker's type and asserted to the brand once, at its `return`.
@@ -62,3 +62,5 @@ Implements [ticket 14](../tickets/14-a-worker-cant-start-without-tasks.md), part
 - [ ] The composition root pattern says that a service with a database but no tasks starts no worker and passes none to `createServiceApp` or `startServer`, so its readiness checks only its database. The background-job pattern's rule 4 says the task list must be built with `createTaskList`, from at least one task: proven by step 3's edits to `docs/patterns/service-composition-root.md` and `docs/patterns/background-job.md`.
 
 ## Notes
+
+- 2026-12-06: Step 2 touched two things the plan missed. `packages/service-testing/src/run-jobs.test.ts`'s "fails when the worker can't fetch jobs" test handed `runQueuedJobs` a hand-written task list, which the brand now rejects. It builds one with `createTaskList` and an idle task instead, with the same behaviour. And `createTaskList`'s `as TaskList` fails `typescript/no-unsafe-type-assertion`, so it has a disable comment: the brand is given there and nowhere else.

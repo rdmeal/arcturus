@@ -1,4 +1,4 @@
-import type { JobHelpers, TaskList } from "graphile-worker";
+import type { JobHelpers, TaskList as GraphileTaskList } from "graphile-worker";
 import type { DatabaseTransactionConnection } from "slonik";
 import type { z } from "zod";
 
@@ -8,7 +8,13 @@ import { log } from "./log.ts";
 import { isReleased } from "./released-jobs.ts";
 import { sql } from "./sql.ts";
 
-export type { TaskList } from "graphile-worker";
+declare const taskListBrand: unique symbol;
+
+/**
+ * graphile-worker's task list, as only `createTaskList` makes it, so a
+ * hand-written list, such as an empty `{}`, can't reach `startWorker`.
+ */
+export type TaskList = GraphileTaskList & { readonly [taskListBrand]: true };
 
 /**
  * A background job's task, made by `defineTask`. Its name is stored with every
@@ -96,7 +102,7 @@ type Tasks<TDeps> = readonly [TaskDefinition<TDeps, never>, ...TaskDefinition<TD
  * Throws if two tasks share a name, because one would silently replace the other.
  */
 export const createTaskList = <TDeps>(tasks: Tasks<NoInfer<TDeps>>, deps: TDeps): TaskList => {
-  const taskList: TaskList = {};
+  const taskList: GraphileTaskList = {};
   for (const task of tasks) {
     if (Object.hasOwn(taskList, task.name)) {
       throw new Error(`Two tasks are named "${task.name}"`);
@@ -104,5 +110,6 @@ export const createTaskList = <TDeps>(tasks: Tasks<NoInfer<TDeps>>, deps: TDeps)
     taskList[task.name] = (payload: unknown, helpers: JobHelpers) =>
       runJob({ task, deps, payload, helpers });
   }
-  return taskList;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the brand is given here and nowhere else
+  return taskList as TaskList;
 };

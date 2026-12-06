@@ -140,7 +140,7 @@ describe("runQueuedJobs", () => {
 
     const running = runQueuedJobs(
       connectionString,
-      { "testing.outcome": () => Promise.resolve() },
+      createTaskList([defineTask("testing.idle", z.object({}), () => Promise.resolve())], {}),
       { allowFailures: true },
     );
 
