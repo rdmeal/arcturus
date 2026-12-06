@@ -74,6 +74,7 @@ export const startServer = (options: {
   // Ends the start without a server, until the server is listening.
   let endStart: (() => void) | undefined;
   let closing: Promise<void> | undefined;
+  let telemetryHoldsProcess = false;
   const close = () => {
     closing ??= (async () => {
       log.info("shutting down");
@@ -92,7 +93,7 @@ export const startServer = (options: {
       clearInterval(sweep);
       await runOnClose();
       // Before the exit that follows released jobs, which would cut it off.
-      await shutdownTelemetry();
+      telemetryHoldsProcess = (await shutdownTelemetry()) === "timed-out";
       endStart?.();
     })();
     return closing;
@@ -106,11 +107,12 @@ export const startServer = (options: {
     timer.unref();
     void (async () => {
       await close();
-      // A released job's code holds the process open, and must not carry on.
+      // A released job's code holds the process open, and must not carry on,
+      // and so does a flush that gave up, retrying a collector that is down.
       // Otherwise there's no exit: the process exits once its output and
       // telemetry have flushed.
-      if (worker?.hasReleasedJobs() === true) {
-        // oxlint-disable-next-line unicorn/no-process-exit -- a released job's code must stop, and only exiting stops it
+      if (worker?.hasReleasedJobs() === true || telemetryHoldsProcess) {
+        // oxlint-disable-next-line unicorn/no-process-exit -- a released job's code, or a flush that gave up, holds the event loop, and only exiting stops it
         process.exit();
       }
     })();

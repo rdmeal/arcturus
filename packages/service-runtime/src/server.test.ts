@@ -36,7 +36,7 @@ const serverArgs = ({
   mode = "normal",
 }: {
   shutdownTimeoutMs: number;
-  fails?: "nothing" | "worker" | "onClose";
+  fails?: "nothing" | "worker" | "onClose" | "telemetry";
   mode?: "normal" | "signal-before-listen";
 }) => [String(shutdownTimeoutMs), fails, mode];
 
@@ -314,6 +314,21 @@ describe("startServer", () => {
     const { code } = await exited;
     expect(code).toBe(1);
     expect(messages.slice(-2)).toStrictEqual(["onClose failed", "telemetry flushed"]);
+  });
+
+  test("a flush that outlasts its time limit is logged, and the process exits without waiting for it", async () => {
+    const { child, exited, messages } = await startFixture({
+      fixture: "server",
+      args: serverArgs({ shutdownTimeoutMs: 6000, fails: "telemetry" }),
+    });
+
+    const signalledAt = Date.now();
+    child.kill("SIGTERM");
+
+    const { code } = await exited;
+    expect(code).toBe(0);
+    expect(Date.now() - signalledAt).toBeLessThan(4000);
+    expect(messages.slice(-2)).toStrictEqual(["onClose ran", "telemetry wasn't sent in time"]);
   });
 
   test("telemetry is flushed after onClose", async () => {
