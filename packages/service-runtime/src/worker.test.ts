@@ -66,7 +66,7 @@ const idleTaskList = () => createTaskList([countTask(() => Promise.resolve())], 
 const startWaitJob = async (
   db: Database,
   connectionString: string,
-  { ms, failWhen }: { ms: number; failWhen?: Promise<unknown> },
+  { ms, failWhen, maxAttempts }: { ms: number; failWhen?: Promise<unknown>; maxAttempts?: number },
 ) => {
   const started = Promise.withResolvers<true>();
   const failing = Promise.withResolvers<true>();
@@ -82,7 +82,14 @@ const startWaitJob = async (
     failing.resolve(true);
     throw new Error("the released job failed afterwards");
   });
-  await db.transaction((connection) => addJob(connection, task, { ms, marker: payloadMarker }));
+  await db.transaction(async (connection) => {
+    await addJob(connection, task, { ms, marker: payloadMarker });
+    if (maxAttempts !== undefined) {
+      await connection.query(sql.typeAlias("void")`
+        update graphile_worker._private_jobs set max_attempts = ${maxAttempts}
+      `);
+    }
+  });
   const worker = await startWorker({ connectionString, taskList: createTaskList([task], {}) });
   onTestFinished(() => worker.stop());
   await started.promise;
@@ -262,6 +269,19 @@ describe("startWorker", () => {
     expect(records().filter((record) => isWarningOrWorse(record))).toMatchObject([
       { level: WARN, msg: "a job still running at shutdown was released to retry" },
     ]);
+  });
+
+  test("a job released on its last attempt is logged once as an error, not as released to retry", async () => {
+    const { db, connectionString } = await openJobDatabase();
+    const records = captureLog();
+    const { worker } = await startWaitJob(db, connectionString, { ms: 60_000, maxAttempts: 1 });
+
+    await worker.stop({ gracePeriodMs: 200 });
+
+    expect(records().filter((record) => isWarningOrWorse(record))).toMatchObject([
+      { level: ERROR, taskName: "testing.wait", attempt: 1 },
+    ]);
+    expect(await jobRows(db)).toMatchObject([{ attempts: 1, lockedAt: null }]);
   });
 
   test("a worker that is stopped isn't logged as an error", async () => {

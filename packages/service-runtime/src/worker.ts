@@ -158,10 +158,17 @@ export const startWorker = async (options: {
       releasedJobs += forceFailedJobs.length;
       for (const job of forceFailedJobs) {
         markReleased(job.id);
-        log.warn(
-          { jobId: job.id, taskName: job.task_identifier, attempt: job.attempts },
-          "a job still running at shutdown was released to retry",
-        );
+        const fields = { jobId: job.id, taskName: job.task_identifier, attempt: job.attempts };
+        // graphile-worker counts an attempt when it takes the job, so one on its
+        // last attempt is never taken again.
+        if (job.attempts >= job.max_attempts) {
+          log.error(
+            fields,
+            "a job on its last attempt was still running at shutdown, and won't run again",
+          );
+        } else {
+          log.warn(fields, "a job still running at shutdown was released to retry");
+        }
       }
     }
   };
