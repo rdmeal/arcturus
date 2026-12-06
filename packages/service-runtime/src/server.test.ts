@@ -252,6 +252,15 @@ describe("startServer", () => {
     expect(closed).toStrictEqual(["worker", "onClose"]);
   });
 
+  test("without a worker, takes a shutdown limit shorter than the default job grace period", async () => {
+    const port = await occupyPort();
+
+    // A failed check would throw at once; the port in use makes it reject instead.
+    const starting = startServer({ app: createServiceApp(), port, shutdownTimeoutMs: 1000 });
+
+    await expect(starting).rejects.toThrow("EADDRINUSE");
+  });
+
   test("still rejects with the port in use when onClose fails, which is logged", async () => {
     const port = await occupyPort();
     const records = captureLog();

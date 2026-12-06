@@ -136,6 +136,7 @@ describe("startServer with a worker", () => {
         port: 0,
         shutdownTimeoutMs: 1000,
         jobGracePeriodMs: 1000,
+        worker: { isRunning: () => true, stop: () => Promise.resolve() },
       }),
     ).toThrow("jobGracePeriodMs");
   });

@@ -25,7 +25,7 @@ export const startServer = (options: {
   app: { fetch: (req: Request) => Response | Promise<Response> };
   port: number;
   shutdownTimeoutMs?: number;
-  /** Less than `shutdownTimeoutMs`, so that jobs still running can be released in time. */
+  /** With a `worker`, less than `shutdownTimeoutMs`, so that jobs still running can be released in time. */
   jobGracePeriodMs?: number;
   worker?: Worker;
   onClose?: () => Promise<void>;
@@ -38,7 +38,7 @@ export const startServer = (options: {
     worker,
     onClose,
   } = options;
-  if (jobGracePeriodMs >= shutdownTimeoutMs) {
+  if (worker !== undefined && jobGracePeriodMs >= shutdownTimeoutMs) {
     throw new Error(
       `jobGracePeriodMs (${String(jobGracePeriodMs)}) must be less than shutdownTimeoutMs (${String(shutdownTimeoutMs)})`,
     );
