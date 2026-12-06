@@ -16,6 +16,8 @@ export const httpInstrumentations = (): Instrumentation[] => [
  */
 export const instrumentations = (): Instrumentation[] => [
   ...httpInstrumentations(),
-  new PgInstrumentation(),
+  // Only queries inside a request, job or `withSpan`, so the worker's polling
+  // for jobs every few seconds doesn't make a trace of each poll.
+  new PgInstrumentation({ requireParentSpan: true }),
   new PinoInstrumentation(),
 ];
