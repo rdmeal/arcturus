@@ -4,11 +4,12 @@ import {
   defaultTextMapSetter,
   ROOT_CONTEXT,
   SpanKind,
-  SpanStatusCode,
   trace,
 } from "@opentelemetry/api";
-import type { Context, Link, Span } from "@opentelemetry/api";
+import type { Context, Link } from "@opentelemetry/api";
 import { W3CTraceContextPropagator } from "@opentelemetry/core";
+
+import { recordFailure, tracer } from "./spans.ts";
 
 /**
  * The payload key `addJob` stores trace context in, so no payload schema may
@@ -19,8 +20,6 @@ export const traceKey = "_trace";
 // Always W3C, whatever `OTEL_PROPAGATORS` sets for HTTP, because the stored
 // context outlives the process that wrote it, and works without the SDK.
 const propagator = new W3CTraceContextPropagator();
-
-const tracer = trace.getTracer("@arcturus/service-runtime");
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -68,11 +67,12 @@ const storedTraceContext = (payload: unknown): Context => {
  * Runs one attempt of a job in a consumer span that continues the trace
  * stored in its payload, or starts a trace of its own when there is none.
  * Each attempt continues the same stored context, so retries are siblings.
+ * An error the attempt throws is recorded on the span.
  */
 export const inJobSpan = (
   taskName: string,
   payload: unknown,
-  fn: (span: Span) => Promise<void>,
+  fn: () => Promise<void>,
 ): Promise<void> =>
   tracer.startActiveSpan(
     `process ${taskName}`,
@@ -80,14 +80,12 @@ export const inJobSpan = (
     storedTraceContext(payload),
     async (span) => {
       try {
-        await fn(span);
+        await fn();
+      } catch (error) {
+        recordFailure(span, error);
+        throw error;
       } finally {
         span.end();
       }
     },
   );
-
-export const recordFailure = (span: Span, error: unknown): void => {
-  span.recordException(error instanceof Error ? error : String(error));
-  span.setStatus({ code: SpanStatusCode.ERROR });
-};

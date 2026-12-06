@@ -8,7 +8,6 @@ import { DomainError } from "./domain-error.ts";
 import {
   inJobSpan,
   newTraceCause,
-  recordFailure,
   traceKey,
   withoutTraceKey,
   withTraceContext,
@@ -100,7 +99,7 @@ interface JobRun<TDeps> {
 }
 
 const runJob = <TDeps>({ task, deps, payload, helpers: { job } }: JobRun<TDeps>): Promise<void> =>
-  inJobSpan(task.name, payload, (span) =>
+  inJobSpan(task.name, payload, () =>
     withContextFields(async () => {
       annotate({ jobId: job.id, taskName: job.task_identifier, attempt: job.attempts });
       try {
@@ -122,7 +121,6 @@ const runJob = <TDeps>({ task, deps, payload, helpers: { job } }: JobRun<TDeps>)
         } else {
           log.warn({ err: error }, "job attempt failed");
         }
-        recordFailure(span, error);
         throw error;
       }
     }),

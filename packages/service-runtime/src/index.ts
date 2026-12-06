@@ -15,6 +15,7 @@ export type { ProblemDetails, ProblemIssue, WithProblemDetails } from "./problem
 export { startServer } from "./server.ts";
 export { createServiceApp } from "./service-app.ts";
 export { ConfigError, logSettings, parseSettings } from "./settings.ts";
+export { withSpan } from "./spans.ts";
 // Slonik's query API, so services write SQL without depending on Slonik's
 // version themselves (docs/adr/0011-access-postgresql-with-slonik.md).
 export { sql } from "./sql.ts";

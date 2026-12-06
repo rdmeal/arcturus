@@ -1,12 +1,12 @@
-import { SpanKind, trace } from "@opentelemetry/api";
+import { SpanKind, SpanStatusCode, trace } from "@opentelemetry/api";
 import type { ReadableSpan } from "@opentelemetry/sdk-trace";
 import { ATTR_HTTP_ROUTE } from "@opentelemetry/semantic-conventions";
 import { describe, expect, test } from "vite-plus/test";
 
 import { serveApp } from "../test/serve-app.ts";
-import { recordSpans } from "../test/span-recorder.ts";
+import { parentOf, recordSpans, spanNamed } from "../test/span-recorder.ts";
 import { withContextFields } from "./context.ts";
-import { annotate, createServiceApp } from "./index.ts";
+import { annotate, createServiceApp, withSpan } from "./index.ts";
 
 describe("the span recorder", () => {
   test("records a served request's server span and its fetch's client span", async () => {
@@ -63,6 +63,57 @@ describe("annotate", () => {
 
     expect(spans()[0]?.attributes).toMatchObject({
       "arcturus.match_id": "match-1",
+      "arcturus.seat": 2,
+    });
+  });
+});
+
+describe("withSpan", () => {
+  const tracer = trace.getTracer("test");
+
+  test("withSpan's span is a child of the active span and carries the context fields", async () => {
+    const spans = recordSpans();
+
+    await tracer.startActiveSpan("outer", (outer) =>
+      withContextFields(async () => {
+        annotate({ matchId: "match-1" });
+        await withSpan("match-play.apply-action evaluate-rules", () => Promise.resolve());
+        outer.end();
+      }),
+    );
+
+    const inner = spanNamed(spans(), "match-play.apply-action evaluate-rules");
+    expect(parentOf(spans(), inner)).toBe(spanNamed(spans(), "outer"));
+    expect(inner.attributes).toMatchObject({ "arcturus.match_id": "match-1" });
+  });
+
+  test("withSpan records a thrown error and ends its span", async () => {
+    const spans = recordSpans();
+    const failure = new Error("the rules went wrong");
+
+    const working = withSpan("match-play.apply-action evaluate-rules", () =>
+      Promise.reject(failure),
+    );
+
+    await expect(working).rejects.toBe(failure);
+    const span = spanNamed(spans(), "match-play.apply-action evaluate-rules");
+    expect(span.status.code).toBe(SpanStatusCode.ERROR);
+    expect(span.events.map((event) => event.attributes?.["exception.message"])).toStrictEqual([
+      "the rules went wrong",
+    ]);
+  });
+
+  test("fields annotated inside withSpan reach its span", async () => {
+    const spans = recordSpans();
+
+    await withContextFields(() =>
+      withSpan("match-play.apply-action evaluate-rules", () => {
+        annotate({ seat: 2 });
+        return Promise.resolve();
+      }),
+    );
+
+    expect(spanNamed(spans(), "match-play.apply-action evaluate-rules").attributes).toMatchObject({
       "arcturus.seat": 2,
     });
   });
