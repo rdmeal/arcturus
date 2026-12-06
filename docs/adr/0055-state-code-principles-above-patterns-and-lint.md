@@ -2,7 +2,7 @@
 type: adr
 status: accepted
 date: 2026-12-06
-summary: The code principles guide states what we value in all code and why, naming the pattern or lint rule that carries out each principle, and every pattern links back to its principles, so the layers link instead of repeating each other and agents that copy a pattern copy the links too.
+summary: The code principles guide states what we value in all code and why, naming the pattern or lint rule that carries out each principle where one does, and every pattern links back to its principles, so the layers link instead of repeating each other and agents that copy a pattern copy the links too.
 tags: [docs, tooling]
 ---
 
@@ -20,7 +20,7 @@ Leaving them out has its own cost. A guide that covers only what nothing else en
 
 We will treat code principles, patterns and lint as three layers that link to each other:
 
-- **The code principles guide** states what we value in all code and why. Each principle applies to any kind of code and is something a reviewer can point at a line breaking. It names what carries it out: "Enforced by" a lint rule, or "See" a pattern or ADR.
+- **The code principles guide** states what we value in all code and why. Each principle applies to any kind of code and is something a reviewer can point at a line breaking. Where something carries it out, it names it: "Enforced by" a lint rule, or "See" a pattern or ADR. A principle with neither is judged in review.
 - **Patterns** say how one kind of code is written. Each pattern links, in its Related section, to the principles it carries out. Every existing pattern gets those links now, and the `pattern` skill's format asks for them, so new patterns keep the convention.
 - **Lint and the compiler** enforce what can be checked mechanically. A lint rule's reason stays next to it in `vite.config.ts`. The guide mentions a lint rule only when it carries out a principle, never a pick made only for consistency, such as `one-var` or `catch-error-name`.
 
