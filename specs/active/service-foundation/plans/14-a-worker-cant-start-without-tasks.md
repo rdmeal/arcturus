@@ -45,7 +45,7 @@ Implements [ticket 14](../tickets/14-a-worker-cant-start-without-tasks.md), part
   - **Tests:** none new.
   - **Check:** `vp check --no-fmt`, then hand the developer `! vp test packages/service-runtime packages/service-testing services/example` to run.
 
-- [ ] **3. The patterns say how to handle a service with no tasks**
+- [x] **3. The patterns say how to handle a service with no tasks**
   - **Goal:** the patterns say what a service with a database but no tasks does, and that the task list is built only with `createTaskList`.
   - **Files:**
     - `docs/patterns/service-composition-root.md`: a new rule next to rule 19. A service with a database but no tasks has no `tasks.ts`, starts no worker, and passes none to `createServiceApp` or `startServer`, so its readiness checks only its database. Renumber the rules after it if it's inserted, and update any links to those rule numbers (grep `service-composition-root.md` for `rule`).
@@ -64,3 +64,4 @@ Implements [ticket 14](../tickets/14-a-worker-cant-start-without-tasks.md), part
 ## Notes
 
 - 2026-12-06: Step 2 touched two things the plan missed. `packages/service-testing/src/run-jobs.test.ts`'s "fails when the worker can't fetch jobs" test handed `runQueuedJobs` a hand-written task list, which the brand now rejects. It builds one with `createTaskList` and an idle task instead, with the same behaviour. And `createTaskList`'s `as TaskList` fails `typescript/no-unsafe-type-assertion`, so it has a disable comment: the brand is given there and nowhere else.
+- 2026-12-06: Step 3 inserted the no-tasks rule as service-composition-root rule 20, so the telemetry rule is now 21, and rule 3's link to it changed to match. Nothing outside the pattern linked those rule numbers, apart from finished plans, which were left as written.
