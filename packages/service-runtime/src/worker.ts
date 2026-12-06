@@ -1,7 +1,7 @@
 import { Logger, runMigrations, runTaskList } from "graphile-worker";
-import type { TaskList } from "graphile-worker";
 import { Pool } from "pg";
 
+import type { TaskList } from "./jobs.ts";
 import { log } from "./log.ts";
 import { markReleased } from "./released-jobs.ts";
 

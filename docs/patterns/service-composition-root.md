@@ -23,7 +23,7 @@ Every service builds its dependencies by hand in one place, at startup, and pass
 ### Configuration
 
 2. `src/config.ts` holds one zod schema for the service's configuration and exports two functions. `loadConfig()` loads the env files, reads the environment (and, for the tournament runner, the operator config file), validates everything with the schema, failing fast with readable messages, and returns a typed, frozen config object. `parseConfig(source)` validates a plain object and touches no files or environment, so tests use it.
-3. Nothing outside `config.ts` reads `process.env`, an env file or the config file. `main.ts` calls `loadConfig()` once, and code that needs a setting gets it through `deps.config`. The one exception is the OpenTelemetry SDK, which reads OTel's standard `OTEL_*` variables itself (rule 20). Never add other settings to it.
+3. Nothing outside `config.ts` reads `process.env`, an env file or the config file. `main.ts` calls `loadConfig()` once, and code that needs a setting gets it through `deps.config`. The one exception is the OpenTelemetry SDK, which reads OTel's standard `OTEL_*` variables itself (rule 21). Never add other settings to it.
 4. Env files are loaded with dotenv into a plain object (`processEnv: {}`, `quiet: true`), never into `process.env`. Validate the file values with the real environment laid over them, so the precedence is: real environment variables, then `.env`, then `.env.development`.
 5. Find the env files from the service's package folder (`import.meta.dirname`), never from `process.cwd()`. A missing file is skipped. Never check `NODE_ENV` to decide whether to load them.
 6. Every service with settings commits a `.env.development` holding every value it needs to run locally, so it starts straight after a clone. Personal overrides go in a git-ignored `.env` in the same folder.
@@ -46,10 +46,11 @@ Every service builds its dependencies by hand in one place, at startup, and pass
 17. Lifecycle comes from `packages/service-runtime`: starting the server, graceful shutdown on SIGTERM and SIGINT (stop accepting connections, drain requests in flight while the worker stops, giving its jobs a grace period and then releasing any still running, end the pool, then flush and shut down telemetry, all within a hard timeout), and the health endpoints, mounted by `createServiceApp()`. Services don't write their own. `service-runtime` doesn't load config; each service owns its schema.
 18. Every service exposes `/health/live`, which checks nothing and answers if the process is up, and `/health/ready`, which checks only the service's own database and worker. Neither checks other services, so one service going down never marks the others unready. Neither is exposed through the reverse proxy.
 19. A service without a database (most agent services) uses only the server, shutdown and health parts of `service-runtime`. Its readiness then checks nothing.
+20. A service with a database but no tasks has no `src/tasks.ts` and starts no worker: `createTaskList` takes only a non-empty list, and `startWorker` only a task list that `createTaskList` built ([Background jobs](./background-job.md) rule 4). Its `main.ts` passes no worker to `createServiceApp` or `startServer`, so its readiness checks only its database.
 
 ### Telemetry
 
-20. A service's `dev` and `start` scripts run `node --import @arcturus/service-runtime/telemetry src/main.ts`, so OpenTelemetry starts before any application code loads. The entry point takes the service's name and version from its `package.json`, so a service adds no telemetry settings of its own. Every service uses it, with or without a database.
+21. A service's `dev` and `start` scripts run `node --import @arcturus/service-runtime/telemetry src/main.ts`, so OpenTelemetry starts before any application code loads. The entry point takes the service's name and version from its `package.json`, so a service adds no telemetry settings of its own. Every service uses it, with or without a database.
 
 ## Exemplar
 
