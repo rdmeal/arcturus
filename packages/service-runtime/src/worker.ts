@@ -65,7 +65,7 @@ export interface Worker {
    */
   readonly stop: (options?: { gracePeriodMs?: number }) => Promise<void>;
   /** True once `stop()` has released a job, whose code may still be running. */
-  readonly hasReleasedJobs?: () => boolean;
+  readonly hasReleasedJobs: () => boolean;
 }
 
 const defaultConcurrency = 5;

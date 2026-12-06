@@ -237,6 +237,7 @@ describe("startServer", () => {
       port,
       worker: {
         isRunning: () => true,
+        hasReleasedJobs: () => false,
         stop: () => {
           closed.push("worker");
           return Promise.resolve();

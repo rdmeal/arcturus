@@ -24,6 +24,7 @@ const starting = startServer({
   jobGracePeriodMs: shutdownTimeoutMs / 2,
   worker: {
     isRunning: () => true,
+    hasReleasedJobs: () => false,
     stop: () => {
       if (fails === "worker") {
         return Promise.reject(new Error("the worker didn't stop"));

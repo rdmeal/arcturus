@@ -105,7 +105,7 @@ export const startServer = (options: {
       // A released job's code holds the process open, and must not carry on.
       // Otherwise there's no exit: the process exits once its output and
       // telemetry have flushed.
-      if (worker?.hasReleasedJobs?.() === true) {
+      if (worker?.hasReleasedJobs() === true) {
         // oxlint-disable-next-line unicorn/no-process-exit -- a released job's code must stop, and only exiting stops it
         process.exit();
       }

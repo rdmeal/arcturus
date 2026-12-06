@@ -115,3 +115,5 @@ Implements [ticket 13](../tickets/13-job-running-at-shutdown-is-released.md), pa
 - 2026-12-06: Follow-up: decide whether to keep `max-lines` for test files, and if so how tests split across files (idea) → [idea](../../../ideas/decide-max-lines-and-how-tests-split.md)
 - 2026-12-06: After review R1.1: a signal before listening makes `startServer` resolve to nothing, not reject. A service's `main.ts` rethrows what it doesn't expect, so the rejection ended the real service with exit 1. The fixtures no longer catch, as `main.ts` doesn't.
 - 2026-12-06: After review R1.3: a job released on its last attempt is logged at error, not as released to retry, because graphile-worker never takes it again.
+- 2026-12-06: After review R1.4: released jobs are keyed on the worker pool that held the lock (`locked_by`) as well as the job ID, because job IDs start from 1 in every database.
+- 2026-12-06: After review R1.5: `Worker.hasReleasedJobs` is required, not optional as step 4 planned. The test harness's `createTestWorker` and the fakes in the runtime's tests return `() => false`.
