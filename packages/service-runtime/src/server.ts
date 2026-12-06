@@ -18,8 +18,8 @@ const idleSweepIntervalMs = 20;
  * process exits at once, so their code stops running.
  * `onClose` runs once both have finished, to release what requests and jobs
  * used, such as the database pool, and telemetry is flushed last, so the
- * shutdown's own spans and logs are sent. If the server can't listen, both are closed
- * the same way, and it rejects. If a signal shuts it down before it is
+ * shutdown's own spans and logs are sent. If the server can't listen, the worker,
+ * `onClose` and telemetry are closed the same way, and it rejects. If a signal shuts it down before it is
  * listening, it resolves to nothing, because that is a clean stop, not a
  * failure for the caller to handle.
  */
@@ -132,6 +132,9 @@ export const startServer = (options: {
       process.off("SIGINT", shutdown);
       await stopWorker();
       await runOnClose();
+      // So the telemetry of a service that can't start is sent. The caller
+      // exits on the rejection, so a flush that gave up holds nothing open.
+      await shutdownTelemetry();
       reject(error);
     };
     const onError = (error: Error) => {

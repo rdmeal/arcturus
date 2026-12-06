@@ -1,6 +1,5 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { createServer } from "node:http";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
@@ -9,6 +8,7 @@ import { z } from "zod";
 
 import { captureLog } from "../test/capture-log.ts";
 import { openJobDatabase } from "../test/job-database.ts";
+import { occupyPort } from "../test/occupy-port.ts";
 import { addJob, createServiceApp, defineTask, sql, startServer } from "./index.ts";
 import type { Database } from "./index.ts";
 
@@ -24,8 +24,6 @@ const ERROR = 50;
 // The `service` fixture's limits: a grace period well inside the shutdown limit.
 const serviceShutdownTimeoutMs = 3000;
 const serviceJobGracePeriodMs = 300;
-
-const address = z.object({ port: z.number() });
 
 const logLine = z.object({ msg: z.string(), port: z.number().optional() });
 
@@ -140,15 +138,6 @@ const startFixture = async ({
 };
 
 /** A port that another server is listening on until the test ends. */
-const occupyPort = async (): Promise<number> => {
-  const other = createServer();
-  other.listen(0);
-  await once(other, "listening");
-  onTestFinished(() => {
-    other.close();
-  });
-  return address.parse(other.address()).port;
-};
 
 describe("startServer", () => {
   test("answers /health/live and /health/ready on a running server", async () => {
