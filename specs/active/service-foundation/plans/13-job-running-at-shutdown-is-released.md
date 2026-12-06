@@ -93,12 +93,12 @@ Implements [ticket 13](../tickets/13-job-running-at-shutdown-is-released.md), pa
 
 **6. Acceptance criteria**, checked at the test boundary:
 
-- [ ] A job that finishes within the grace period completes, and doesn't run again: proven by `a job that finishes within the grace period completes, and doesn't run again` in `packages/service-runtime/src/worker.test.ts`
-- [ ] A job that outlasts the grace period is left queued and unlocked, with its attempt counted, and its next attempt follows the normal backoff: proven by `a job that outlasts the grace period is left queued and unlocked, with its attempt counted` in `packages/service-runtime/src/worker.test.ts`
-- [ ] The job is released, and the database pool closed, before the shutdown time limit: proven by `releases a job that outlasts the grace period, and closes the pool, before the shutdown limit` in `packages/service-runtime/src/job-release.test.ts`
-- [ ] A signal that arrives after the worker has started and before the server is listening shuts the service down the same way: proven by `a signal before the server is listening releases a running job the same way` in `packages/service-runtime/src/job-release.test.ts`, and `shuts down the same way when a signal arrives before the server is listening` in `packages/service-runtime/src/server.test.ts`
-- [ ] A released job is logged once, as a warning, without its payload: proven by `a released job is logged once, as a warning, with its job's fields and without its payload` and `releasing a job logs nothing at error, even when the released job's code fails afterwards` in `packages/service-runtime/src/worker.test.ts`
-- [ ] The background-job pattern says that a job can be released while its code is still running, so its work may happen twice, which its idempotent handler must tolerate: proven by the new rule in `docs/patterns/background-job.md` (step 5)
+- [~] A job that finishes within the grace period completes, and doesn't run again: proven by `a job that finishes within the grace period completes, and doesn't run again` in `packages/service-runtime/src/worker.test.ts`
+- [~] A job that outlasts the grace period is left queued and unlocked, with its attempt counted, and its next attempt follows the normal backoff: proven by `a job that outlasts the grace period is left queued and unlocked, with its attempt counted` in `packages/service-runtime/src/worker.test.ts`
+- [~] The job is released, and the database pool closed, before the shutdown time limit: proven by `releases a job that outlasts the grace period, and closes the pool, before the shutdown limit` in `packages/service-runtime/src/job-release.test.ts`
+- [~] A signal that arrives after the worker has started and before the server is listening shuts the service down the same way: proven by `a signal before the server is listening releases a running job the same way` in `packages/service-runtime/src/job-release.test.ts`, and `shuts down the same way when a signal arrives before the server is listening` in `packages/service-runtime/src/server.test.ts`
+- [~] A released job is logged once, as a warning, without its payload: proven by `a released job is logged once, as a warning, with its job's fields and without its payload` and `releasing a job logs nothing at error, even when the released job's code fails afterwards` in `packages/service-runtime/src/worker.test.ts`
+- [x] The background-job pattern says that a job can be released while its code is still running, so its work may happen twice, which its idempotent handler must tolerate: proven by rule 17 in `docs/patterns/background-job.md` (step 5)
 
 ## Notes
 
