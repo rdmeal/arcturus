@@ -105,3 +105,52 @@ describe("job spans", () => {
     expect(spanNamed(spans(), "process testing.quiet").parentSpanContext).toBeUndefined();
   });
 });
+
+describe("newTrace jobs", () => {
+  test("a newTrace job starts a new trace linked to its cause", async () => {
+    const spans = recordSpans();
+    const { db, connectionString } = await openJobDatabase();
+    const startTask = defineTask("testing.start", callPayload, () => Promise.resolve());
+    await trace.getTracer("test").startActiveSpan("cause", async (span) => {
+      await db.transaction((connection) =>
+        addJob(connection, startTask, { count: 1 }, { newTrace: true }),
+      );
+      span.end();
+    });
+
+    await runQueuedJobs(connectionString, createTaskList([startTask], {}));
+
+    const cause = spanNamed(spans(), "cause");
+    const created = spanNamed(spans(), "create testing.start");
+    expect(created.kind).toBe(SpanKind.PRODUCER);
+    expect(created.parentSpanContext).toBeUndefined();
+    expect(created.spanContext().traceId).not.toBe(cause.spanContext().traceId);
+    expect(created.links.map((link) => link.context.spanId)).toStrictEqual([
+      cause.spanContext().spanId,
+    ]);
+    expect(parentOf(spans(), spanNamed(spans(), "process testing.start"))).toBe(created);
+  });
+
+  test("a newTrace job's retries are siblings in its new trace", async () => {
+    const spans = recordSpans();
+    silenceLog();
+    const { db, connectionString } = await openJobDatabase();
+    const handler = vi
+      .fn<() => Promise<void>>()
+      .mockRejectedValueOnce(new Error("the first attempt fails"))
+      .mockResolvedValue();
+    const startTask = defineTask("testing.start", callPayload, handler);
+    const taskList = createTaskList([startTask], {});
+    await db.transaction((connection) =>
+      addJob(connection, startTask, { count: 1 }, { newTrace: true }),
+    );
+
+    await runQueuedJobs(connectionString, taskList);
+    await endBackoff(db);
+    await runQueuedJobs(connectionString, taskList);
+
+    const created = spanNamed(spans(), "create testing.start");
+    const runs = spans().filter((span) => span.name === "process testing.start");
+    expect(runs.map((run) => parentOf(spans(), run))).toStrictEqual([created, created]);
+  });
+});

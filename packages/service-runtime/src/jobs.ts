@@ -7,6 +7,7 @@ import { annotate, withContextFields } from "./context.ts";
 import { DomainError } from "./domain-error.ts";
 import {
   inJobSpan,
+  newTraceCause,
   recordFailure,
   traceKey,
   withoutTraceKey,
@@ -64,17 +65,28 @@ export const defineTask = <TDeps, TSchema extends z.ZodType>(
   });
 };
 
+export interface AddJobOptions {
+  /**
+   * Starts a new trace, linked to the current one, for a new unit of work such
+   * as a match's start or a decision request (docs/patterns/background-job.md).
+   */
+  readonly newTrace?: boolean;
+}
+
 /**
  * Queues a job on the transaction's connection, so it commits or rolls back
  * with the data it belongs to (docs/adr/0012-run-background-jobs-with-graphile-worker.md).
  */
+// oxlint-disable-next-line eslint/max-params -- the signature docs/adr/0043-trace-each-decision-through-jobs-as-its-own-trace.md sets: the connection, task and payload every call passes, then optional options
 export const addJob = async <TPayload>(
   connection: DatabaseTransactionConnection,
   task: TaskDefinition<never, TPayload>,
   payload: NoInfer<TPayload>,
+  options: AddJobOptions = {},
 ): Promise<void> => {
   task.check(payload);
-  const stored = withTraceContext(payload, context.active());
+  const cause = options.newTrace === true ? newTraceCause(task.name) : context.active();
+  const stored = withTraceContext(payload, cause);
   await connection.query(sql.typeAlias("void")`
     select from graphile_worker.add_job(${task.name}, ${JSON.stringify(stored)}::json)
   `);

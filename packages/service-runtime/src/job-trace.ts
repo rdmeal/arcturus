@@ -1,4 +1,5 @@
 import {
+  context,
   defaultTextMapGetter,
   defaultTextMapSetter,
   ROOT_CONTEXT,
@@ -6,7 +7,7 @@ import {
   SpanStatusCode,
   trace,
 } from "@opentelemetry/api";
-import type { Context, Span } from "@opentelemetry/api";
+import type { Context, Link, Span } from "@opentelemetry/api";
 import { W3CTraceContextPropagator } from "@opentelemetry/core";
 
 /**
@@ -31,6 +32,23 @@ export const withTraceContext = (payload: unknown, cause: Context): unknown => {
   return isRecord(payload) && Object.keys(carrier).length > 0
     ? { ...payload, [traceKey]: carrier }
     : payload;
+};
+
+/**
+ * The context a `newTrace` job continues: a producer span, ended at once, that
+ * starts a new trace with a link to the active span. Every attempt of the job
+ * is then a child of it, so retries stay siblings in the new trace.
+ */
+export const newTraceCause = (taskName: string): Context => {
+  const cause = trace.getActiveSpan();
+  const links: Link[] = cause === undefined ? [] : [{ context: cause.spanContext() }];
+  const span = tracer.startSpan(`create ${taskName}`, {
+    kind: SpanKind.PRODUCER,
+    root: true,
+    links,
+  });
+  span.end();
+  return trace.setSpan(context.active(), span);
 };
 
 export const withoutTraceKey = (payload: unknown): unknown => {
