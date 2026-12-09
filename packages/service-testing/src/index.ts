@@ -4,4 +4,4 @@ export type { RunJobsOptions } from "./jobs.ts";
 export type { AnyHandler, Network } from "./network.ts";
 export { problemResponse } from "./problem-response.ts";
 export type { TestClock } from "./test-clock.ts";
-export type { TestDatabase } from "./test-database.ts";
+export type { TestDatabase } from "./db-fixture.ts";

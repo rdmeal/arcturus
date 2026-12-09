@@ -6,17 +6,12 @@ import { test as baseTest } from "vite-plus/test";
 
 import { startCapture, testDestination } from "./capture-logs.ts";
 import type { LogRecord } from "./capture-logs.ts";
+import { connectionStrings, databaseOf, noTestDatabase, openTestDatabase } from "./db-fixture.ts";
 import { createTestWorker, runQueuedJobs } from "./jobs.ts";
 import type { RunJobsOptions } from "./jobs.ts";
 import { startNetwork, throwProblems } from "./network.ts";
 import type { AnyHandler } from "./network.ts";
 import { createTestClock } from "./test-clock.ts";
-import {
-  connectionStrings,
-  databaseOf,
-  noTestDatabase,
-  openTestDatabase,
-} from "./test-database.ts";
 
 // oxlint-disable-next-line typescript/no-explicit-any -- `any`, so that every app's env and schema fit.
 type AnyHono = Hono<any, any, any>;

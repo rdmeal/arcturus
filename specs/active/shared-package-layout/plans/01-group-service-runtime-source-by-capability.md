@@ -55,7 +55,7 @@ Implements [ticket 01](../tickets/01-group-service-runtime-source-by-capability.
     - Claude runs `node --import @arcturus/service-runtime/telemetry -e ''` from `services/example`. It should exit 0 with no module-resolution error.
     - The developer runs `! vp test packages/service-runtime services/example`.
 
-- [ ] **2. Rename service-testing's db fixture file to `db-fixture.ts`**
+- [~] **2. Rename service-testing's db fixture file to `db-fixture.ts`**
   - **Goal:** the `db` fixture's file no longer shares a name with `@arcturus/test-database`, and `TestDatabase` is still exported under that name. The build stays green.
   - **Files:**
     - `git mv packages/service-testing/src/test-database.ts packages/service-testing/src/db-fixture.ts`
