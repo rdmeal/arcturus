@@ -93,12 +93,15 @@ Implements [ticket 01](../tickets/01-group-service-runtime-source-by-capability.
 
 **5. Acceptance criteria**, checked at the test boundary:
 
-- [ ] The service runtime's source and tests are in the layout above, with every file keeping its name, and no folder has a barrel file: proven by `git ls-files packages/service-runtime/src` matching step 1's list, with no `index.ts` below `src/`.
-- [ ] The package's exports are exactly what they were. Its main entry point exports the same names, and the `--import` telemetry entry point still starts OpenTelemetry for a service, as shown by the example service's `dev` and `start` scripts working unchanged: proven by `src/index.ts`'s export list unchanged in `git diff main`, the `node --import` smoke run, and the developer running `services/example`'s `dev` script once.
-- [ ] Every test in the service runtime, the test harness, the test database package and the example service passes, with no test changed except for its import paths: proven by the developer running `! vp test packages/service-runtime packages/service-testing packages/test-database services/example`, and by `git diff main -- '*.test.ts'` showing only import lines.
-- [ ] `vp check` passes: proven by the developer running `vp check`.
-- [ ] The test harness's `db` fixture lives in a file named `db-fixture`, and `TestDatabase` is still exported under that name: proven by `packages/service-testing/src/db-fixture.ts` and `src/index.ts`.
-- [ ] Every doc, lint setting and idea that names a moved or renamed file points at its new path: the patterns' exemplar lists, the child process test pattern, the lint configuration and the idea about OpenTelemetry's module hooks: proven by `git grep` for `service-runtime/src/` and `test-database.ts` outside `docs/adr/` and `specs/archive/`, where every hit names an existing file.
-- [ ] The codebase guide has the "Inside a package" paragraph, and the service runtime's README groups its exports by the same capabilities as the folders: proven by steps 3 and 4.
+- [x] The service runtime's source and tests are in the layout above, with every file keeping its name, and no folder has a barrel file: proven by `git ls-files packages/service-runtime/src` matching step 1's list, with no `index.ts` below `src/`.
+- [~] The package's exports are exactly what they were. Its main entry point exports the same names, and the `--import` telemetry entry point still starts OpenTelemetry for a service, as shown by the example service's `dev` and `start` scripts working unchanged: proven by `src/index.ts`'s export list unchanged in `git diff main`, the `node --import` smoke run, and the developer running `services/example`'s `dev` script once.
+- [~] Every test in the service runtime, the test harness, the test database package and the example service passes, with no test changed except for its import paths: proven by the developer running `! vp test packages/service-runtime packages/service-testing packages/test-database services/example`, and by `git diff main -- '*.test.ts'` showing only import lines.
+- [~] `vp check` passes: proven by the developer running `vp check`.
+- [x] The test harness's `db` fixture lives in a file named `db-fixture`, and `TestDatabase` is still exported under that name: proven by `packages/service-testing/src/db-fixture.ts` and `src/index.ts`.
+- [x] Every doc, lint setting and idea that names a moved or renamed file points at its new path: the patterns' exemplar lists, the child process test pattern, the lint configuration and the idea about OpenTelemetry's module hooks: proven by `git grep` for `service-runtime/src/` and `test-database.ts` outside `docs/adr/` and `specs/archive/`, where every hit names an existing file.
+- [x] The codebase guide has the "Inside a package" paragraph, and the service runtime's README groups its exports by the same capabilities as the folders: proven by steps 3 and 4.
 
 ## Notes
+
+- 2026-12-09: `index.ts` re-exports in a new order, because the formatter sorts them by path once the paths change. The exported names are unchanged.
+- 2026-12-09: A path-limited `vp check` on a Markdown file says "Linting could not start", because there's nothing to lint. For docs, use `vp fmt --check <path>` instead.
