@@ -104,4 +104,5 @@ Implements [ticket 01](../tickets/01-group-service-runtime-source-by-capability.
 ## Notes
 
 - 2026-12-09: `index.ts` re-exports in a new order, because the formatter sorts them by path once the paths change. The exported names are unchanged.
-- 2026-12-09: A path-limited `vp check` on a Markdown file says "Linting could not start", because there's nothing to lint. For docs, use `vp fmt --check <path>` instead.
+- 2026-12-09: After review R1.1: ADR 0057's pointer to its code now names `src/jobs/job-trace.ts`. The plan had left every ADR alone.
+- 2026-12-09: Follow-up: decide whether to group service-testing and test-database by capability, now that the codebase guide asks for it "once a package's `src/` has more than a handful of files" (idea)
