@@ -9,7 +9,7 @@ raised-in: service-foundation 09
 
 ## The problem
 
-The telemetry entry point, `packages/service-runtime/src/telemetry.ts`, registers `@opentelemetry/instrumentation/hook.mjs` with `module.register()`, so that ES modules such as `pg` and pino are patched as they load. Node 26 deprecates `register` in favour of `module.registerHooks()`, so every service prints `DEP0205` when it starts, and the code carries a lint disable comment for `typescript/no-deprecated`. Once Node removes `register`, ESM instrumentation stops without any error: queries and log records would silently drop out of traces.
+The telemetry entry point, `packages/service-runtime/src/telemetry/telemetry.ts`, registers `@opentelemetry/instrumentation/hook.mjs` with `module.register()`, so that ES modules such as `pg` and pino are patched as they load. Node 26 deprecates `register` in favour of `module.registerHooks()`, so every service prints `DEP0205` when it starts, and the code carries a lint disable comment for `typescript/no-deprecated`. Once Node removes `register`, ESM instrumentation stops without any error: queries and log records would silently drop out of traces.
 
 ## What we know
 

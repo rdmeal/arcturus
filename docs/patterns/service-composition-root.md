@@ -60,7 +60,7 @@ The example service, which is temporary:
 - `services/example/src/app.ts`, `Deps` and `createApp`: `Deps` with the config, the database, the clock, the inbox client and the worker, `TaskDeps`, which leaves out the worker because it can't start before its tasks exist, the app started from `createServiceApp({ db, worker })` with the `messaging` and `inbox` routers chained on, and `AppType`.
 - `services/example/src/main.ts`: `loadConfig()`, `configureLog`, `createDatabase`, `systemClock`, the inbox client, `startWorker` with the task list, `startServer` given the worker to stop and the pool to close through `onClose`, and a `ConfigError` logged as fatal.
 - `services/example/package.json`: the `dev` and `start` scripts with the telemetry `--import`.
-- `packages/service-runtime/src/telemetry.ts`: the telemetry entry point, which takes the service's name and version from its `package.json` (rule 21).
+- `packages/service-runtime/src/telemetry/telemetry.ts`: the telemetry entry point, which takes the service's name and version from its `package.json` (rule 21).
 - `packages/service-runtime/src/server.ts`, `startServer`: the shutdown order, with telemetry flushed last (rule 17).
 
 ## Related

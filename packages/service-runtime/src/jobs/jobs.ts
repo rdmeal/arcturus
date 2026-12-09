@@ -3,8 +3,10 @@ import type { JobHelpers, TaskList as GraphileTaskList } from "graphile-worker";
 import type { DatabaseTransactionConnection } from "slonik";
 import { z } from "zod";
 
-import { annotate, withContextFields } from "./context.ts";
-import { DomainError } from "./domain-error.ts";
+import { sql } from "../database/sql.ts";
+import { DomainError } from "../errors/domain-error.ts";
+import { annotate, withContextFields } from "../observability/context.ts";
+import { log } from "../observability/log.ts";
 import {
   inJobSpan,
   newTraceCause,
@@ -12,9 +14,7 @@ import {
   withoutTraceKey,
   withTraceContext,
 } from "./job-trace.ts";
-import { log } from "./log.ts";
 import { isReleased } from "./released-jobs.ts";
-import { sql } from "./sql.ts";
 
 declare const taskListBrand: unique symbol;
 

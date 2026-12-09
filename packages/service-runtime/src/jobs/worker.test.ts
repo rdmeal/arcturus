@@ -3,10 +3,10 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { describe, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { z } from "zod";
 
-import { captureLog, silenceLog } from "../test/capture-log.ts";
-import { openJobDatabase } from "../test/job-database.ts";
-import { addJob, createTaskList, defineTask, sql, startWorker } from "./index.ts";
-import type { Database } from "./index.ts";
+import { captureLog, silenceLog } from "../../test/capture-log.ts";
+import { openJobDatabase } from "../../test/job-database.ts";
+import { addJob, createTaskList, defineTask, sql, startWorker } from "../index.ts";
+import type { Database } from "../index.ts";
 
 const WARN = 40;
 const ERROR = 50;

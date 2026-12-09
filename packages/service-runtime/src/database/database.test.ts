@@ -3,9 +3,9 @@ import { SchemaValidationError, sql, UnexpectedForeignConnectionError } from "sl
 import { describe, expect, onTestFinished, test } from "vite-plus/test";
 import { z } from "zod";
 
+import { ConflictError } from "../errors/domain-error.ts";
 import { createDatabase } from "./database.ts";
 import type { Database } from "./database.ts";
-import { ConflictError } from "./domain-error.ts";
 
 // An empty database of the test's own, closed and dropped when the test ends.
 const openDatabase = async (options: { lockTimeoutMs?: number } = {}): Promise<Database> => {

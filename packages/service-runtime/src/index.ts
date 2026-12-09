@@ -1,7 +1,12 @@
 export { type Clock, systemClock } from "./clock.ts";
-export { annotate } from "./context.ts";
-export { createDatabase, type Database } from "./database.ts";
-export { ConflictError, DomainError, NotFoundError, RuleViolationError } from "./domain-error.ts";
+export { annotate } from "./observability/context.ts";
+export { createDatabase, type Database } from "./database/database.ts";
+export {
+  ConflictError,
+  DomainError,
+  NotFoundError,
+  RuleViolationError,
+} from "./errors/domain-error.ts";
 export {
   addJob,
   type AddJobOptions,
@@ -9,24 +14,24 @@ export {
   defineTask,
   type TaskDefinition,
   type TaskList,
-} from "./jobs.ts";
-export { configureLog, log, type LogFormat } from "./log.ts";
-export type { ProblemDetails, ProblemIssue, WithProblemDetails } from "./problem-details.ts";
+} from "./jobs/jobs.ts";
+export { configureLog, log, type LogFormat } from "./observability/log.ts";
+export type { ProblemDetails, ProblemIssue, WithProblemDetails } from "./errors/problem-details.ts";
 export { startServer } from "./server.ts";
-export { createServiceApp } from "./service-app.ts";
+export { createServiceApp } from "./app/service-app.ts";
 export { ConfigError, logSettings, parseSettings } from "./settings.ts";
-export { withSpan } from "./spans.ts";
+export { withSpan } from "./observability/spans.ts";
 // Slonik's query API, so services write SQL without depending on Slonik's
 // version themselves (docs/adr/0011-access-postgresql-with-slonik.md).
-export { sql } from "./sql.ts";
-export { validateRequest } from "./validate-request.ts";
+export { sql } from "./database/sql.ts";
+export { validateRequest } from "./errors/validate-request.ts";
 export {
   defaultJobGracePeriodMs,
   openWorkerPool,
   startWorker,
   type Worker,
   workerLogger,
-} from "./worker.ts";
+} from "./jobs/worker.ts";
 export type {
   CommonQueryMethods,
   DatabasePoolConnection,

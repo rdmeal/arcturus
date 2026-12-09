@@ -5,8 +5,8 @@ import { ATTR_HTTP_ROUTE } from "@opentelemetry/semantic-conventions";
 import type { MiddlewareHandler } from "hono";
 import { matchedRoutes } from "hono/route";
 
-import { withContextFields } from "./context.ts";
-import { log } from "./log.ts";
+import { withContextFields } from "../observability/context.ts";
+import { log } from "../observability/log.ts";
 
 const MICROSECONDS_PER_MS = 1000;
 

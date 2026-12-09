@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { createServiceApp, log, startServer } from "../../src/index.ts";
-import { onTelemetryShutdown } from "../../src/telemetry-shutdown.ts";
+import { onTelemetryShutdown } from "../../src/telemetry/telemetry-shutdown.ts";
 
 // A tiny service for the shutdown tests: `node server.ts <shutdownTimeoutMs> <fails> [signal-before-listen]`,
 // where `fails` says what fails as it shuts down: `nothing`, `worker`, `onClose` or `telemetry`.

@@ -1,10 +1,10 @@
 import { Hono } from "hono";
 
-import type { Database } from "./database.ts";
+import type { Database } from "../database/database.ts";
+import { errorHandler } from "../errors/problem-details.ts";
+import type { Worker } from "../jobs/worker.ts";
 import { health } from "./health.ts";
-import { errorHandler } from "./problem-details.ts";
 import { requestLogging } from "./request-logging.ts";
-import type { Worker } from "./worker.ts";
 
 /**
  * The app every service's `createApp` starts from:

@@ -9,7 +9,7 @@ import {
 import type { Context, Link } from "@opentelemetry/api";
 import { W3CTraceContextPropagator } from "@opentelemetry/core";
 
-import { recordFailure, tracer } from "./spans.ts";
+import { recordFailure, tracer } from "../observability/spans.ts";
 
 /**
  * The payload key `addJob` stores trace context in, so no payload schema may

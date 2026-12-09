@@ -21,7 +21,7 @@ Implements [ticket 01](../tickets/01-group-service-runtime-source-by-capability.
 
 ## Steps
 
-- [ ] **1. Move service-runtime's source and tests into folders by capability**
+- [~] **1. Move service-runtime's source and tests into folders by capability**
   - **Goal:** `packages/service-runtime/src` follows the ticket's layout, every reference to a moved file points at its new path, and the exports and behaviour are unchanged. The build stays green.
   - **Files:** Move each file with `git mv`, keeping its name. No folder gets an `index.ts`.
     - Root (unmoved): `index.ts`, `server.ts`, `server.test.ts`, `settings.ts`, `settings.test.ts`, `clock.ts`

@@ -57,9 +57,9 @@ Services log with pino and trace with OpenTelemetry, both set up by `service-run
 ## Exemplar
 
 - `services/example/src/messaging/deliver-message/handler.ts`, `deliverMessage`: the message's ID annotated as soon as the job's payload is parsed.
-- `packages/service-runtime/src/context.ts`, `annotate`, `spanAttributes` and `withContextFields`: the fields kept in the active OpenTelemetry context, which pino's `mixin` reads (in `log.ts`), and set on the active span as `arcturus.` attributes.
-- `packages/service-runtime/src/request-logging.ts`, `requestLogging`, installed by `createServiceApp`: one line per request, at `debug` for health requests, a context scope opened for each request, and the server span named after the matched route, with `http.route`.
-- `packages/service-runtime/src/spans.ts`, `withSpan`: a span for slow work, carrying the context fields (rule 15).
+- `packages/service-runtime/src/observability/context.ts`, `annotate`, `spanAttributes` and `withContextFields`: the fields kept in the active OpenTelemetry context, which pino's `mixin` reads (in `log.ts`), and set on the active span as `arcturus.` attributes.
+- `packages/service-runtime/src/app/request-logging.ts`, `requestLogging`, installed by `createServiceApp`: one line per request, at `debug` for health requests, a context scope opened for each request, and the server span named after the matched route, with `http.route`.
+- `packages/service-runtime/src/observability/spans.ts`, `withSpan`: a span for slow work, carrying the context fields (rule 15).
 - `services/example/src/request-log.test.ts`: a test whose subject is the logging, asserting its line with `captureLogs`.
 
 ## Related

@@ -2,10 +2,10 @@ import { createServer } from "node:http";
 
 import { getRequestListener } from "@hono/node-server";
 
-import { log } from "./log.ts";
-import { shutdownTelemetry } from "./telemetry-shutdown.ts";
-import { defaultJobGracePeriodMs } from "./worker.ts";
-import type { Worker } from "./worker.ts";
+import { defaultJobGracePeriodMs } from "./jobs/worker.ts";
+import type { Worker } from "./jobs/worker.ts";
+import { log } from "./observability/log.ts";
+import { shutdownTelemetry } from "./telemetry/telemetry-shutdown.ts";
 
 const idleSweepIntervalMs = 20;
 
