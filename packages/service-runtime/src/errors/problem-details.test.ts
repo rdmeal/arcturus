@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vite-plus/test";
 import { z } from "zod";
 
-import { captureLog, silenceLog } from "../test/capture-log.ts";
+import { captureLog, silenceLog } from "../../test/capture-log.ts";
+import { createServiceApp } from "../app/service-app.ts";
 import { ConflictError, NotFoundError, RuleViolationError } from "./domain-error.ts";
-import { createServiceApp } from "./service-app.ts";
 import { validateRequest } from "./validate-request.ts";
 
 const ERROR = 50;

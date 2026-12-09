@@ -11,7 +11,7 @@ import {
   startServer,
   startWorker,
 } from "../../src/index.ts";
-import { onTelemetryShutdown } from "../../src/telemetry-shutdown.ts";
+import { onTelemetryShutdown } from "../../src/telemetry/telemetry-shutdown.ts";
 
 // A service with a real worker and database pool, for the job release tests:
 // `node service.ts <connectionString> <shutdownTimeoutMs> <jobGracePeriodMs> <mode>`,

@@ -1,8 +1,8 @@
 import { Logger, runMigrations, runTaskList } from "graphile-worker";
 import { Pool } from "pg";
 
+import { log } from "../observability/log.ts";
 import type { TaskList } from "./jobs.ts";
-import { log } from "./log.ts";
 import { markReleased } from "./released-jobs.ts";
 
 // graphile-worker logs every job it runs at info, so its info lines go to debug.

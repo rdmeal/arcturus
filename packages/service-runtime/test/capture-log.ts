@@ -2,7 +2,7 @@ import { Writable } from "node:stream";
 
 import { z } from "zod";
 
-import { configureLog } from "../src/log.ts";
+import { configureLog } from "../src/observability/log.ts";
 
 const logRecord = z.record(z.string(), z.unknown());
 

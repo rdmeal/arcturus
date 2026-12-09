@@ -1,4 +1,4 @@
-import { log } from "./log.ts";
+import { log } from "../observability/log.ts";
 
 /**
  * How long shutdown waits for telemetry to be sent. With the collector down,

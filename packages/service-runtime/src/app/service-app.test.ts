@@ -4,12 +4,12 @@ import { cloneDatabase } from "@arcturus/test-database";
 import { describe, expect, onTestFinished, test } from "vite-plus/test";
 import { z } from "zod";
 
-import { captureLog } from "../test/capture-log.ts";
-import { annotate } from "./context.ts";
-import { createDatabase } from "./database.ts";
-import { createTaskList, defineTask } from "./jobs.ts";
+import { captureLog } from "../../test/capture-log.ts";
+import { createDatabase } from "../database/database.ts";
+import { createTaskList, defineTask } from "../jobs/jobs.ts";
+import { startWorker } from "../jobs/worker.ts";
+import { annotate } from "../observability/context.ts";
 import { createServiceApp } from "./service-app.ts";
-import { startWorker } from "./worker.ts";
 
 const requestLines = (records: Record<string, unknown>[]) =>
   records.filter((record) => record["msg"] === "request completed");

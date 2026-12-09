@@ -3,11 +3,11 @@ import type { ReadableSpan } from "@opentelemetry/sdk-trace";
 import { ATTR_HTTP_ROUTE } from "@opentelemetry/semantic-conventions";
 import { describe, expect, test } from "vite-plus/test";
 
-import { silenceLog } from "../test/capture-log.ts";
-import { serveApp } from "../test/serve-app.ts";
-import { parentOf, recordSpans, spanNamed } from "../test/span-recorder.ts";
+import { silenceLog } from "../../test/capture-log.ts";
+import { serveApp } from "../../test/serve-app.ts";
+import { parentOf, recordSpans, spanNamed } from "../../test/span-recorder.ts";
+import { annotate, createServiceApp, withSpan } from "../index.ts";
 import { withContextFields } from "./context.ts";
-import { annotate, createServiceApp, withSpan } from "./index.ts";
 
 describe("the span recorder", () => {
   test("records a served request's server span and its fetch's client span", async () => {

@@ -2,8 +2,8 @@ import { SchemaValidationError } from "slonik";
 import { describe, expect, test } from "vite-plus/test";
 import { z } from "zod";
 
-import { captureLog } from "../test/capture-log.ts";
-import { log } from "./index.ts";
+import { captureLog } from "../../test/capture-log.ts";
+import { log } from "../index.ts";
 
 // As zod reports an issue, which Slonik's type leaves the code out of.
 const issues = [{ path: ["body"], message: "expected secret", code: "invalid_type" }];

@@ -199,7 +199,7 @@ export default defineConfig({
       },
       {
         // validateRequest is the one place that wraps zod-validator.
-        files: ["packages/service-runtime/src/validate-request.ts"],
+        files: ["packages/service-runtime/src/errors/validate-request.ts"],
         rules: { "no-restricted-imports": ["error", { patterns: testCodeBans }] },
       },
       {

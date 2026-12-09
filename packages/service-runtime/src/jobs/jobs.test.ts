@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test";
 import { z } from "zod";
 
-import { captureLog, silenceLog } from "../test/capture-log.ts";
-import { openJobDatabase, runQueuedJobs } from "../test/job-database.ts";
+import { captureLog, silenceLog } from "../../test/capture-log.ts";
+import { openJobDatabase, runQueuedJobs } from "../../test/job-database.ts";
 import {
   addJob,
   annotate,
@@ -12,8 +12,8 @@ import {
   log,
   sql,
   startWorker,
-} from "./index.ts";
-import type { Database } from "./index.ts";
+} from "../index.ts";
+import type { Database } from "../index.ts";
 
 const DEBUG = 20;
 const WARN = 40;

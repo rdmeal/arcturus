@@ -1,7 +1,7 @@
 import { describe, expect, onTestFinished, test } from "vite-plus/test";
 
-import { occupyPort } from "../test/occupy-port.ts";
-import { createServiceApp, startServer } from "./index.ts";
+import { occupyPort } from "../../test/occupy-port.ts";
+import { createServiceApp, startServer } from "../index.ts";
 import { onTelemetryShutdown } from "./telemetry-shutdown.ts";
 
 describe("shutting down telemetry", () => {

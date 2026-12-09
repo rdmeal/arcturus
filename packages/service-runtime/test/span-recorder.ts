@@ -10,7 +10,7 @@ import {
 } from "@opentelemetry/sdk-trace";
 import type { ReadableSpan } from "@opentelemetry/sdk-trace";
 
-import { httpInstrumentations } from "../src/instrumentations.ts";
+import { httpInstrumentations } from "../src/telemetry/instrumentations.ts";
 
 let exporter: InMemorySpanExporter | undefined;
 

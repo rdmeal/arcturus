@@ -2,8 +2,8 @@ import type { Context, ErrorHandler } from "hono";
 import type { ApplyGlobalResponse } from "hono/client";
 import { HTTPException } from "hono/http-exception";
 
+import { log } from "../observability/log.ts";
 import { ConflictError, DomainError, NotFoundError, RuleViolationError } from "./domain-error.ts";
-import { log } from "./log.ts";
 import { RequestValidationError } from "./validate-request.ts";
 
 /** One field that failed validation, with zod's issue code for the client to translate. */

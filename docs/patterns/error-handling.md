@@ -36,7 +36,7 @@ Whenever a handler meets a failure that is part of normal operation: something d
 ## Exemplar
 
 - `services/example/src/messaging/get-message/handler.ts`, `getMessage`: a `NotFoundError` thrown with its code and client-facing message when the query finds no row.
-- `packages/service-runtime/src/problem-details.ts`, `errorHandler`: the one category-to-status mapping, the problem-details body, and the log levels for domain and unexpected errors.
+- `packages/service-runtime/src/errors/problem-details.ts`, `errorHandler`: the one category-to-status mapping, the problem-details body, and the log levels for domain and unexpected errors.
 
 ## Related
 

@@ -2,12 +2,12 @@ import { SpanKind, trace } from "@opentelemetry/api";
 import { describe, expect, test, vi } from "vite-plus/test";
 import { z } from "zod";
 
-import { silenceLog } from "../test/capture-log.ts";
-import { openJobDatabase, runQueuedJobs } from "../test/job-database.ts";
-import { serveApp } from "../test/serve-app.ts";
-import { parentOf, recordSpans, spanNamed } from "../test/span-recorder.ts";
-import { addJob, annotate, createServiceApp, createTaskList, defineTask, sql } from "./index.ts";
-import type { Database } from "./index.ts";
+import { silenceLog } from "../../test/capture-log.ts";
+import { openJobDatabase, runQueuedJobs } from "../../test/job-database.ts";
+import { serveApp } from "../../test/serve-app.ts";
+import { parentOf, recordSpans, spanNamed } from "../../test/span-recorder.ts";
+import { addJob, annotate, createServiceApp, createTaskList, defineTask, sql } from "../index.ts";
+import type { Database } from "../index.ts";
 
 /** Makes every job that is waiting out a retry's backoff runnable now. */
 const endBackoff = (db: Database) =>
