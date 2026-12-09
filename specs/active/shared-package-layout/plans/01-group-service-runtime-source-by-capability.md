@@ -105,4 +105,4 @@ Implements [ticket 01](../tickets/01-group-service-runtime-source-by-capability.
 
 - 2026-12-09: `index.ts` re-exports in a new order, because the formatter sorts them by path once the paths change. The exported names are unchanged.
 - 2026-12-09: After review R1.1: ADR 0057's pointer to its code now names `src/jobs/job-trace.ts`. The plan had left every ADR alone.
-- 2026-12-09: Follow-up: decide whether to group service-testing and test-database by capability, now that the codebase guide asks for it "once a package's `src/` has more than a handful of files" (idea)
+- 2026-12-09: Follow-up: decide whether to group service-testing and test-database by capability, now that the codebase guide asks for it "once a package's `src/` has more than a handful of files" (idea) → [idea](../../../ideas/group-test-packages-by-capability.md)
