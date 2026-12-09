@@ -25,9 +25,9 @@ flowchart LR
     browser -. replay pages,<br/>separate origin .-> game
     runner -- manifest,<br/>start match --> game
     game -- decision requests --> gateway
-    gateway -- actions --> game
-    game -- results,<br/>error budget used up --> runner
-    gateway -- endpoint lookup,<br/>timeouts --> runner
+    gateway -- actions,<br/>timeouts --> game
+    game -- results --> runner
+    gateway -- endpoint lookup --> runner
     gateway -- decision requests --> players
     players -. act later .-> gateway
 ```
@@ -48,13 +48,13 @@ All communication is HTTP with JSON. Work that may take a while is accepted with
 1. **Browser → tournament runner:** everything the web frontend does.
 2. **Tournament runner → game service:** fetch the game's manifest at startup.
 3. **Tournament runner → game service:** start a match with its players. Every match belongs to a tournament.
-4. **Game service → player gateway → player:** a decision request, delivered by the gateway; the gateway calls the game service back with the action.
+4. **Game service → player gateway → player:** a decision request, delivered by the gateway; the gateway calls the game service back with the action, or reports that the player timed out.
 5. **Player → player gateway:** submit an action later (human players, slow agents).
-6. **Player gateway → tournament runner:** look up a player's endpoint; report that a player timed out.
-7. **Game service → tournament runner:** report the match result, or that a player used up its error budget.
+6. **Player gateway → tournament runner:** look up a player's endpoint.
+7. **Game service → tournament runner:** report the match result.
 8. **Browser → game service:** replay pages of finished matches only, from a separate origin.
 
-When a player fails, the tournament runner decides what happens to the match. That policy is not yet decided.
+When a player fails (times out or uses up its error budget), the game service decides what follows: a default action, or ending the match with that seat forfeited. A match error, where nobody playing is at fault, pauses the tournament for its owner.
 
 ## Extending Arcturus
 

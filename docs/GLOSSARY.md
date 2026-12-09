@@ -47,7 +47,47 @@ _Avoid_: game type, ruleset
 One play-through of a game between players, always part of a tournament. The lowest level the platform knows about: everything inside a match (rounds, turns, hands) belongs to the game.
 
 **Tournament**:
-A competition in one game, run as a series of matches between players, that produces a ranking. A quick one-off test is a tournament with a single match.
+A competition in one game, run as one or more stages of matches between entrants, that produces standings. A quick one-off test is a tournament with a single match.
+
+**Entrant**:
+A player's entry in one tournament. Not to be confused with **Player**: the same player may enter many tournaments.
+
+**Seat**:
+A position in one match, such as the first or second, occupied by an entrant. The same player can occupy two seats in a match, for example when a house agent plays itself.
+_Avoid_: player 1, player 2 (for a position)
+
+**Stage**:
+One part of a tournament, run in a single tournament format with its own matches and standings. A group stage followed by a knockout is two stages; most tournaments have one.
+
+**Tournament format**:
+The rules for which entrants meet in a stage's matches, and in what order, and how their results become standings, such as round robin or single elimination. A platform concept: games don't know which formats they're played in.
+_Avoid_: tournament type
+
+**Game option**:
+A setting a game defines in its manifest for tournaments to choose, such as the number of rounds in a match. The platform passes its value to the game without understanding it. Not to be confused with **Match setting**.
+
+**Match setting**:
+A setting the platform defines for every match, whatever the game, such as the decision deadline or the error budget.
+
+**Format option**:
+A setting of a stage's tournament format, such as the number of seats in each match or the points for a win.
+
+**Result**:
+What a match produces when it completes: a placement for each seat, where seats that tie share a placement, with an optional score for each seat. A seat may be marked as forfeited. Not to be confused with **Standings**.
+_Avoid_: outcome (for a match's result)
+
+**Standings**:
+The ranking of a stage's or tournament's entrants, combined from their match results by the tournament format.
+_Avoid_: leaderboard, ranking (for a tournament's)
+
+**Forfeit**:
+A seat losing a match because its player failed, rather than by play. A forfeited seat is marked in the result and counts in the standings.
+
+**Player failure**:
+A player timing out or using up its error budget in a match. The player is at fault, and the game decides what follows: a default action, or ending the match with that seat forfeited. Not to be confused with **Match error**.
+
+**Match error**:
+A match failing to complete for a reason no player is at fault for, such as a game service that is unreachable, rejects the match or crashes. It produces no result and never counts in the standings.
 
 **Decision log**:
 The player gateway's stored record of every decision request it sent and every response it received, shown to users as the fallback view of a finished match. It is domain data, not to be confused with a service's logs.
