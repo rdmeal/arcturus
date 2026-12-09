@@ -21,7 +21,7 @@ Implements [ticket 01](../tickets/01-group-service-runtime-source-by-capability.
 
 ## Steps
 
-- [~] **1. Move service-runtime's source and tests into folders by capability**
+- [x] **1. Move service-runtime's source and tests into folders by capability**
   - **Goal:** `packages/service-runtime/src` follows the ticket's layout, every reference to a moved file points at its new path, and the exports and behaviour are unchanged. The build stays green.
   - **Files:** Move each file with `git mv`, keeping its name. No folder gets an `index.ts`.
     - Root (unmoved): `index.ts`, `server.ts`, `server.test.ts`, `settings.ts`, `settings.test.ts`, `clock.ts`
@@ -55,7 +55,7 @@ Implements [ticket 01](../tickets/01-group-service-runtime-source-by-capability.
     - Claude runs `node --import @arcturus/service-runtime/telemetry -e ''` from `services/example`. It should exit 0 with no module-resolution error.
     - The developer runs `! vp test packages/service-runtime services/example`.
 
-- [~] **2. Rename service-testing's db fixture file to `db-fixture.ts`**
+- [x] **2. Rename service-testing's db fixture file to `db-fixture.ts`**
   - **Goal:** the `db` fixture's file no longer shares a name with `@arcturus/test-database`, and `TestDatabase` is still exported under that name. The build stays green.
   - **Files:**
     - `git mv packages/service-testing/src/test-database.ts packages/service-testing/src/db-fixture.ts`
@@ -95,7 +95,7 @@ Implements [ticket 01](../tickets/01-group-service-runtime-source-by-capability.
 
 - [x] The service runtime's source and tests are in the layout above, with every file keeping its name, and no folder has a barrel file: proven by `git ls-files packages/service-runtime/src` matching step 1's list, with no `index.ts` below `src/`.
 - [~] The package's exports are exactly what they were. Its main entry point exports the same names, and the `--import` telemetry entry point still starts OpenTelemetry for a service, as shown by the example service's `dev` and `start` scripts working unchanged: proven by `src/index.ts`'s export list unchanged in `git diff main`, the `node --import` smoke run, and the developer running `services/example`'s `dev` script once.
-- [~] Every test in the service runtime, the test harness, the test database package and the example service passes, with no test changed except for its import paths: proven by the developer running `! vp test packages/service-runtime packages/service-testing packages/test-database services/example`, and by `git diff main -- '*.test.ts'` showing only import lines.
+- [x] Every test in the service runtime, the test harness, the test database package and the example service passes, with no test changed except for its import paths: proven by the developer running `! vp test packages/service-runtime packages/service-testing packages/test-database services/example`, and by `git diff main -- '*.test.ts'` showing only import lines.
 - [~] `vp check` passes: proven by the developer running `vp check`.
 - [x] The test harness's `db` fixture lives in a file named `db-fixture`, and `TestDatabase` is still exported under that name: proven by `packages/service-testing/src/db-fixture.ts` and `src/index.ts`.
 - [x] Every doc, lint setting and idea that names a moved or renamed file points at its new path: the patterns' exemplar lists, the child process test pattern, the lint configuration and the idea about OpenTelemetry's module hooks: proven by `git grep` for `service-runtime/src/` and `test-database.ts` outside `docs/adr/` and `specs/archive/`, where every hit names an existing file.
