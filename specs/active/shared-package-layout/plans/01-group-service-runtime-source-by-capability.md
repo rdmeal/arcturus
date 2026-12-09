@@ -77,7 +77,7 @@ Implements [ticket 01](../tickets/01-group-service-runtime-source-by-capability.
   - **Tests:** none
   - **Check:** Claude runs `vp check docs/develop/codebase.md`.
 
-- [ ] **4. Group the service runtime's README exports by capability**
+- [x] **4. Group the service runtime's README exports by capability**
   - **Goal:** under `## Exports` in `packages/service-runtime/README.md`, each export's `###` section sits under a heading for its folder, in the folders' order. Only headings and order change, not the wording.
   - **Files:** `packages/service-runtime/README.md`. Group the existing sections like this, nesting them a level deeper if the headings need it:
     - **Server, settings and clock (root):** `startServer`; `parseSettings`, `logSettings` and `ConfigError`; `Clock` and `systemClock`
