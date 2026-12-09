@@ -67,7 +67,7 @@ Implements [ticket 01](../tickets/01-group-service-runtime-source-by-capability.
     - Claude runs `vp check --no-fmt`.
     - The developer runs `! vp test packages/service-testing packages/test-database services/example`.
 
-- [ ] **3. Add "Inside a package" to the codebase guide**
+- [x] **3. Add "Inside a package" to the codebase guide**
   - **Goal:** `docs/develop/codebase.md` has a short "Inside a package" section next to "Inside a service". It says three things:
     - A package's public API is only what its `package.json` exports name.
     - Once a package's `src/` has more than a handful of files, they're grouped in folders by capability.

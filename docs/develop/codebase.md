@@ -29,6 +29,10 @@ Every package has its own `package.json` and declares everything it imports ([Or
 - **`tools/`** and **`infra/`** are never imported by services or games.
 - **Production code** never imports test-only code or test libraries. Where test-only code lives is in [Service API tests](../patterns/service-api-test.md), and how lint enforces this is in [Linting](./linting.md).
 
+## Inside a package
+
+A package's public API is only what its `package.json` `exports` name, and code outside the package imports nothing else. Once a package's `src/` has more than a handful of files, group them in folders by capability, each holding its files and their tests. Folders inside a package have no barrel files (an `index.ts` that re-exports its folder): files import each other by direct path, because barrels invite import cycles and hide where a symbol is defined. The one barrel is the file the main export points at.
+
 ## Inside a service
 
 Every service has the same shape: vertical slices in `src/<area>/<slice>/`, one per command, query or job, behind a task-based API (`POST` commands, `GET` queries, at `/<area>/<slice>`); dependencies wired by hand in `main.ts`; lifecycle and health checks from a shared `service-runtime` package. How to write each part is in [`patterns/`](../patterns/), and the reasons in [Structure services as vertical slices with a task-based API](../adr/0021-structure-services-as-vertical-slices.md) and the ADRs that follow it.
