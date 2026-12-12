@@ -24,20 +24,24 @@ Tests fake other services at the network level with MSW, so the service's real c
 2. Each client lives in `src/clients/<service>/<service>.ts`, and its handlers next to it, in `src/clients/<service>/<service>.handlers.ts`. The handlers file is test-only code: production code never imports it.
 3. For every endpoint the client calls, the module exports a default handler, `<endpoint>Handler`, that answers with a valid success response built by a [factory](./service-test-data.md). An endpoint that answers with no body, such as a 204, needs no factory. The module also exports the list of all its defaults, `<service>Handlers`, and the service's `src/test/test.ts` passes every client's defaults to `createServiceTest` as `handlers`.
 4. For every endpoint, the module also exports an override helper named `mock<Endpoint>`, such as `mockStartMatch`. It takes the `network` fixture and an optional function from the parsed request body to a response, installs a handler with `network.use(...)`, and returns a recorder. Without the function, it answers as the default does. It takes a function rather than a response because MSW reads a response's body only once, so an answer given to more than one request has to be built for each.
-5. The recorder's `requests` holds each request body that endpoint received, in order, parsed with the endpoint's zod request schema. A body that fails to parse makes the handler throw, which fails the test (rule 1).
+5. The recorder's `requests` holds each request body that endpoint received, in order, parsed with the endpoint's zod request schema (for a protocol endpoint, the protocol package's, as rule 10 says). A body that fails to parse makes the handler throw, which fails the test (rule 1).
 6. Default handlers don't record. A test that cares what was sent, or needs a different answer, overrides the endpoint in its body with the `mock<Endpoint>` helper. Never add a recorder to a default.
 7. Assert on what was sent only when the call is the behaviour under test, such as "starting a match sends the tournament's game options". Otherwise, assert on what the service does with the answer.
 8. To test a failing neighbour, override the endpoint with the failure: an error status with problem details, built with `problemResponse` from `packages/service-testing`, a malformed body, or a network error with `HttpResponse.error()`. Don't write a separate default for failures, and never throw in a handler to fake one.
 9. Never call `network.resetHandlers()` or `network.close()` in a test. The fixture handles both.
+10. When the endpoint belongs to a published protocol, such as a game service's endpoints faked by the tournament runner or the player gateway's faked by a game, the handlers module takes the request schema and the response types from the protocol package's schemas and route values. Never copy them into the client, the handlers or the test.
+11. A factory that builds a response for a protocol endpoint parses what it builds with the protocol's response schema, so a default answer can't drift from the contract. Behaviour across several calls, such as what an unknown match answers, is left to end-to-end tests.
 
 ## Exemplar
 
 - `services/example/src/clients/inbox/inbox.handlers.ts`, `receiveMessageHandler`, `inboxHandlers` and `mockReceiveMessage`: a default answering 204 for any host, the list of defaults, and an override that records each parsed request body.
 - `services/example/src/messaging/deliver-message/deliver-message.test.ts`: the recorder asserted where the call is the behaviour, and overrides answering with `problemResponse` to test a rejecting and a failing neighbour.
+- Protocol endpoints (rules 10 and 11): none yet; established by the first ticket that fakes a protocol endpoint.
 
 ## Related
 
 - [Fake outbound HTTP in tests with MSW](../adr/0033-fake-outbound-http-in-tests-with-msw.md)
+- [Test protocol contracts with shared schemas and end-to-end tests](../adr/0073-test-protocol-contracts-with-shared-schemas-and-e2e-tests.md)
 - [Code principles](../develop/code-principles.md): rules 30 (test behaviour, not implementation) and 32 (a test shows only the values it depends on).
 - [Service API tests](./service-api-test.md)
 - [Service test data factories](./service-test-data.md): builds the responses.
