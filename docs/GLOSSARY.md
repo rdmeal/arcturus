@@ -118,6 +118,12 @@ A request from a game service, sent through the player gateway, for the player i
 What a player returns in answer to a decision request, such as the card it plays. Its meaning is defined by the game, and the game service decides whether it is legal.
 _Avoid_: move
 
+**Delivery attempt**:
+One try by the player gateway to deliver a decision request to a player. A decision request can take several delivery attempts before the player answers or the deadline passes. Not to be confused with a decision request's attempt number, which counts the decision requests a game has sent for the same choice after invalid responses.
+
+**Reply later**:
+A player answering a decision request only with an acknowledgement, then submitting its action to the player gateway before the deadline. It suits human players and slow agents; a player that answers with its action straight away needs no special term.
+
 **Decision outcome**:
 What the player gateway sends back to the game service for one decision request: an action, a timeout, or a response the gateway rejected as malformed. Not to be confused with **Result**.
 
@@ -132,6 +138,9 @@ A page a game service may serve that shows one finished match, embedded by the w
 
 **Player**:
 A decision-maker registered with Arcturus to take part in matches, reached at its own endpoint. Either an agent or a human player. A player is an endpoint, not a service: one service can host many players.
+
+**Player secret**:
+A secret the tournament runner issues for one player when it is registered. The player gateway signs every decision request to that player with it, and the player presents it when it replies later.
 
 **Agent**:
 A player whose decisions are made by software, from fixed rules to LLMs. Not to be confused with the coding agents used to build Arcturus.
