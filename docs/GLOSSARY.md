@@ -28,6 +28,16 @@ _Avoid_: agent gateway
 The service that implements one game: it holds the state of each match, sends decision requests, and validates actions.
 _Avoid_: game runner
 
+**Game manifest**:
+A game service's description of itself, which the platform fetches from it: the game protocol version it implements, its name, its allowed player counts, what its results contain, its game options and its replay page. The operator config says where a game is; the manifest says what it is.
+_Avoid_: game config
+
+**Operator config**:
+An installation's configuration, owned by the operator: each game service's ID and where to reach it, the house agents, and the default match settings. Not to be confused with **Game manifest**: the operator config says where a game is, the manifest what it is.
+
+**Match token**:
+A credential the tournament runner signs for one match and gives to the game service. It tells the player gateway which seats the game may address, and where to deliver what comes back.
+
 **Core game** / **Core agent**:
 A game service or agent maintained in the Arcturus repository and shipped with it. Being core says where the code comes from, not how it behaves: the platform treats core and other games and players identically. Not to be confused with **House agent**: an operator may make a core agent a house agent, but needn't.
 
@@ -69,6 +79,15 @@ A setting a game defines in its manifest for tournaments to choose, such as the 
 **Match setting**:
 A setting the platform defines for every match, whatever the game, such as the decision deadline or the error budget.
 
+**Decision deadline**:
+The time a player has to answer one decision request, the player gateway's retries included. A match setting.
+
+**Error budget**:
+How many invalid responses a player may give in one match before that is a player failure: actions the game rejects as illegal, and replies the player gateway rejects as malformed. A match setting, counted by the game service.
+
+**Maximum match duration**:
+How long a match may run before the tournament runner ends it as a match error. A match setting, and the platform's backstop against a game that never finishes.
+
 **Format option**:
 A setting of a stage's tournament format, such as the number of seats in each match or the points for a win.
 
@@ -86,12 +105,28 @@ A seat losing a match because its player failed, rather than by play. A forfeite
 **Player failure**:
 A player timing out or using up its error budget in a match. The player is at fault, and the game decides what follows: a default action, or ending the match with that seat forfeited. Not to be confused with **Match error**.
 
+**Default action**:
+An action a game plays for a seat whose player failed, so that the match can carry on, such as folding in poker.
+
 **Match error**:
 A match failing to complete for a reason no player is at fault for, such as a game service that is unreachable, rejects the match or crashes. It produces no result and never counts in the standings.
+
+**Decision request**:
+A request from a game service, sent through the player gateway, for the player in one seat to make one choice. It carries that seat's view of the state and the history, and a deadline. A turn that takes several steps is several decision requests.
+
+**Action**:
+What a player returns in answer to a decision request, such as the card it plays. Its meaning is defined by the game, and the game service decides whether it is legal.
+_Avoid_: move
+
+**Decision outcome**:
+What the player gateway sends back to the game service for one decision request: an action, a timeout, or a response the gateway rejected as malformed. Not to be confused with **Result**.
 
 **Decision log**:
 The player gateway's stored record of every decision request it sent and every response it received, shown to users as the fallback view of a finished match. It is domain data, not to be confused with a service's logs.
 _Avoid_: gateway logs
+
+**Replay page**:
+A page a game service may serve that shows one finished match, embedded by the web frontend from a separate origin. Without one, the frontend falls back to the decision log.
 
 ### Players
 
