@@ -32,7 +32,7 @@ We will test the backend services together with **system tests**, and keep the n
 - Starting every service is slow, so the stack starts once per run and each test works only on data it created. System tests cover the main cases; detailed behaviour stays in each service's API tests.
 - A player or game service that misbehaves on purpose has to be a real server started by the test, because MSW can't intercept calls between other processes.
 - `vp test` stays fast and doesn't include them, so a contributor runs `vp run test:system` before a pull request that changes how services talk.
-- How a system test is written will be a system test pattern in `docs/patterns/`.
+- How a system test is written is the [System tests](../patterns/system-test.md) pattern.
 
 ## Alternatives considered
 
