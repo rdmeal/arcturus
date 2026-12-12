@@ -22,7 +22,7 @@ We will write the operator config as a JSONC file.
 
 - `OPERATOR_CONFIG_PATH` names the file. The tournament runner's `.env.development` points it at a committed development config beside the runner.
 - The runner's `config.ts` parses it with `jsonc-parser`, reports parse errors with their offsets, and validates the result with zod.
-- Only the tournament runner reads it. The player gateway's settings (the delivery attempt timeout, the private-host allowlist, worker concurrency) are its own environment variables, and the gateway learns which players are house agents from the runner's player lookup.
+- Only the tournament runner reads it. The player gateway's settings (the delivery attempt timeout, the private-host allowlist, worker concurrency) are its own environment variables, and the gateway learns which players are house agents from the runner's player lookup. So the extra private hosts or CIDRs that [Guard deliveries to players against SSRF when the connection is made](./0077-guard-player-deliveries-against-ssrf-at-connect-time.md) lets the operator config allow are an environment variable of the gateway, set by the operator, not an entry in this file.
 - A secret, such as a house agent's player secret, is never in the file. The file names the environment variable that holds it.
 
 ## Consequences
