@@ -382,10 +382,17 @@ importers:
         version: 8.23.1
 
   packages/workspace:
+    dependencies:
+      dotenv:
+        specifier: ^18.0.10
+        version: 18.0.10
     devDependencies:
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6
+      graphile-migrate:
+        specifier: ^1.4.1
+        version: 1.4.1
 
   services/example:
     dependencies:
@@ -405,6 +412,9 @@ importers:
       '@arcturus/service-testing':
         specifier: workspace:*
         version: link:../../packages/service-testing
+      '@arcturus/workspace':
+        specifier: workspace:*
+        version: link:../../packages/workspace
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6

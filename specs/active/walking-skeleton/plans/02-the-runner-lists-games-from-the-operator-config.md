@@ -58,7 +58,7 @@ Implements [ticket 02](../tickets/02-the-runner-lists-games-from-the-operator-co
 
 ## Steps
 
-- [ ] **1. Share the Graphile Migrate configuration**
+- [~] **1. Share the Graphile Migrate configuration**
   - **Goal:** a prefactor with no change in behaviour: what every service's `gmrc.ts` shares comes from one helper, so the runner's `gmrc.ts` doesn't copy the example's. The build stays green.
   - **Files:**
     - `packages/workspace/src/migration-settings.ts` (new): `migrationSettings(packageFolder: string): Settings`, which loads `.env` then `.env.development` from the package folder with dotenv, as `gmrc.ts` does now, and returns the shared `afterAllMigrations` and `blankMigrationContent`. Keep the example's comments with the code they explain.
@@ -159,3 +159,5 @@ Implements [ticket 02](../tickets/02-the-runner-lists-games-from-the-operator-co
 - [ ] The runner starts straight after a clone with the committed development config: proven by "loads the committed development config" in `services/tournament-runner/src/config.test.ts`, and by the developer starting it with `vp run dev` after step 2
 
 ## Notes
+
+- 2026-12-13: Step 1 also adds `@arcturus/workspace` as a devDependency of the example service, which its `gmrc.ts` now imports; the runner in step 2 needs the same. The lockfile was edited by hand because `vp install` can't run in the sandbox: the developer's `vp install` confirms it.
