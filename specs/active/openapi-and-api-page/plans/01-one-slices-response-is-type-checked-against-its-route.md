@@ -29,7 +29,7 @@ Implements [ticket 01](../tickets/01-one-slices-response-is-type-checked-against
 
 ## Steps
 
-- [~] **1. Build OpenAPIHono apps from `createApiApp`, with problem-details validation**
+- [x] **1. Build OpenAPIHono apps from `createApiApp`, with problem-details validation**
   - **Goal:** `service-runtime` can build `OpenAPIHono` apps whose invalid requests answer today's `400` problem details. No service uses it yet, so the build stays green.
   - **Files:**
     - `packages/service-runtime/package.json`: add `@hono/zod-openapi` (1.6.x, needing zod `^4` and Hono `>=4.10`, both already met). The user runs `vp install`, which applies the age gate.
@@ -44,7 +44,7 @@ Implements [ticket 01](../tickets/01-one-slices-response-is-type-checked-against
     - `passes a valid body to the handler`
   - **Check:** `vp check packages/service-runtime vite.config.ts`, then the user runs `! vp test packages/service-runtime/src/app/api-app.test.ts`.
 
-- [~] **2. Define `send-message` with `createRoute`, and prove its response is type-checked**
+- [x] **2. Define `send-message` with `createRoute`, and prove its response is type-checked**
   - **Goal:** `send-message` is registered with `app.openapi` on a `createApiApp()` app. A type-level test shows that an undeclared status or a mismatched body fails type checking. The area router and the rest of the service are unchanged, and the build stays green.
   - **Files:**
     - `services/example/src/messaging/send-message/route.ts`:
@@ -69,7 +69,7 @@ Implements [ticket 01](../tickets/01-one-slices-response-is-type-checked-against
 **4. Acceptance criteria**, checked at the test boundary:
 
 - [x] A type-level test fails `vp check` when the `send-message` route's handler returns an undeclared status, and when it returns a body that doesn't match the declared response: proven by the two `@ts-expect-error` registrations in `services/example/src/messaging/send-message/route.test-d.ts`, which `vp check` reports if they stop being errors.
-- [~] `send-message`'s existing API tests pass unchanged, including an invalid request answering `400` with problem details whose issues carry zod's codes: proven by `answers 201 with the new message's ID` and `answers 400 problem details with invalid-request for an empty body` in `services/example/src/messaging/send-message/send-message.test.ts`.
+- [x] `send-message`'s existing API tests pass unchanged, including an invalid request answering `400` with problem details whose issues carry zod's codes: proven by `answers 201 with the new message's ID` and `answers 400 problem details with invalid-request for an empty body` in `services/example/src/messaging/send-message/send-message.test.ts`.
 - [x] The service's typed client still type-checks against `send-message`, including its problem-details responses: proven by `vp check services/example`, which covers the `$post` calls and the `InferResponseType<…, 400>` assertion in `send-message.test.ts`.
 - [x] The tech stack guide lists `@hono/zod-openapi`, linking the ADR: proven by the row in `docs/develop/tech-stack.md` (step 3).
 
