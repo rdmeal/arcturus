@@ -83,7 +83,7 @@ Implements [ticket 01](../tickets/01-a-game-service-serves-its-manifest.md), par
       - `the document lists every route of the protocol`.
   - **Check:** `vp check packages/game-protocol docs/patterns/protocol-package.md vite.config.ts` and `vp test packages/game-protocol` (the user runs the tests, because they need Docker)
 
-- [ ] **3. Create rock-paper-scissors' contract package**
+- [x] **3. Create rock-paper-scissors' contract package**
   - **Goal:** `@arcturus/rock-paper-scissors-contract` exports the game option keys that the service (and later the agents) use.
   - **Files:**
     - `games/rock-paper-scissors/contract/package.json`: `@arcturus/rock-paper-scissors-contract`, private, `type: module`, `exports` `"."` pointing at `./src/index.ts`, with `zod`.
