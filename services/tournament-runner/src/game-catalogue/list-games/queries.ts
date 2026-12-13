@@ -19,6 +19,8 @@ export const upsertGameManifests = async (
     from jsonb_to_recordset(${sql.jsonb(manifests)}) as fetched ("gameId" text, manifest jsonb)
     on conflict (game_id) do update
     set manifest = excluded.manifest, fetched_at = excluded.fetched_at
+    -- A slower request that fetched earlier must not replace a newer manifest.
+    where game_manifests.fetched_at <= excluded.fetched_at
   `);
 };
 
