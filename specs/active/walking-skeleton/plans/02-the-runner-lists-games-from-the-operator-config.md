@@ -100,7 +100,7 @@ Implements [ticket 02](../tickets/02-the-runner-lists-games-from-the-operator-co
   - **Tests:** none new.
   - **Check:** `vp check packages/migrations packages/workspace services/example services/tournament-runner`, `vp fmt --check docs`, and `node -e 'console.log(JSON.stringify(require("./services/example/.gmrc.cjs")))'` unchanged from before the move; the developer runs `! vp install`.
 
-- [ ] **4. Load the operator config**
+- [~] **4. Load the operator config**
   - **Goal:** the runner reads, validates and resolves the operator config at startup, and fails with a message naming the position of a syntax error or the field of an invalid value. The build stays green.
   - **Files:**
     - `services/tournament-runner/package.json`: add `jsonc-parser`, through the checks of ADR 0020 (check its docs with context7 first).
@@ -176,3 +176,4 @@ Implements [ticket 02](../tickets/02-the-runner-lists-games-from-the-operator-co
 - 2026-12-13: Step 1 also adds `@arcturus/workspace` as a devDependency of the example service, which its `gmrc.ts` now imports; the runner in step 2 needs the same. The lockfile was edited by hand because `vp install` can't run in the sandbox: the developer's `vp install` confirms it.
 - 2026-12-13: Step 3 added, and later steps renumbered: the developer decided `migrationSettings` doesn't belong in `@arcturus/workspace` (facts about the layout) or `@arcturus/service-runtime` (only what runs inside a service, kept from growing into a god package), so it moves to a new `@arcturus/migrations`.
 - 2026-12-13: Step 2's `.env.development` was written by the developer (the sandbox can't write env files), and already sets `OPERATOR_CONFIG_PATH=operator-config.development.jsonc` for step 4. Any later change to it goes to the developer as a command to run.
+- 2026-12-13: Step 4 rejects unknown keys in the operator config (`z.strictObject`), so a misspelt optional field such as `defaultMatchSetting` fails at startup instead of being ignored. Its test data uses fishery factories typed from `config.ts`'s exported `OperatorConfigFile`, `OperatorConfigGame` and `OperatorConfigHouseAgent` input types, so `fishery` became a devDependency here rather than in step 5. The test setup's operator config lists `alpha`, `beta` and `gamma` at `http://<id>.test`, for step 6's fakes.

@@ -445,6 +445,9 @@ importers:
       hono:
         specifier: ^4.13.18
         version: 4.13.18
+      jsonc-parser:
+        specifier: ^3.3.1
+        version: 3.3.1
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -458,6 +461,9 @@ importers:
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6
+      fishery:
+        specifier: ^2.4.0
+        version: 2.4.0
       graphile-migrate:
         specifier: ^1.4.1
         version: 1.4.1

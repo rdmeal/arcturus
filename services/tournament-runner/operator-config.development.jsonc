@@ -1,0 +1,15 @@
+// The operator config for local development, which .env.development points at.
+// Its format is in this service's README. Secrets never go in this file: each
+// house agent names the environment variable that holds its player secret.
+{
+  // Ports are allocated in docs/develop/local-development.md#ports.
+  "games": [
+    {
+      "id": "rock-paper-scissors",
+      "privateUrl": "http://localhost:3100",
+      "publicBaseUrl": "http://localhost:3100",
+    },
+  ],
+  "houseAgents": [],
+  "resultPollIntervalSeconds": 2,
+}
