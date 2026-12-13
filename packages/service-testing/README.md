@@ -36,6 +36,10 @@ It also points the logger at the test output: every log record, at `debug` and a
 
 A problem-details `Response` with that status, as our own services answer an error, for a handler that fakes a failing neighbour. `overrides` replaces any of its other fields, such as `code`.
 
+### `undocumentedRoutes(app)`
+
+Returns `"<METHOD> <path>"` for each route `app` serves that its OpenAPI 3.1 document leaves out, such as a route mounted on a plain Hono app instead of built with `createRoute`. Middleware and the API page's own routes (`/openapi.json`, `/docs`, `/docs/scalar.js`) are skipped. A service's test asserts `expect(undocumentedRoutes(app)).toStrictEqual([])`. It reads the document from the app directly, so the API page doesn't need to be on.
+
 ### `LogRecord`, `TestClock`, `TestDatabase`, `Network`, `AnyHandler` and `RunJobsOptions`
 
 The types of the `captureLogs` records, the `clock` fixture, the `db` fixture, the `network` fixture, the MSW handlers in `handlers`, and `runJobs`'s options. A `LogRecord` is one parsed log record: its fields, keyed by name, such as `msg`, `level` and any fields from `annotate`.

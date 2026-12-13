@@ -63,7 +63,7 @@ Implements [ticket 03](../tickets/03-each-service-serves-its-openapi-document-an
     - `every script the page loads is served by the service`: each `<script src>` and `<link href>` in the page is a relative path, and fetching it from the app answers 200
     - `the page loads nothing from another origin`: no `http://` or `https://` URL in the page's HTML
   - **Check:** `vp check packages/service-runtime`, and the developer runs `! vp test packages/service-runtime/src/app/service-app.test.ts`.
-- [ ] **3. Add the `undocumentedRoutes` guard to `@arcturus/service-testing`**
+- [~] **3. Add the `undocumentedRoutes` guard to `@arcturus/service-testing`**
   - **Goal:** a test can find the routes an app serves but its document leaves out.
   - **Files:**
     - `packages/service-testing/src/undocumented-routes.ts` (new): `undocumentedRoutes(app: OpenAPIHono): string[]`, returning `"<METHOD> <path>"` for each route in `app.routes` with no matching operation in `app.getOpenAPI31Document(…)`. It skips middleware (method `ALL`) and `/openapi.json`, `/docs` and `/docs/scalar.js`, and turns `:param` into `{param}` before comparing. If `@hono/zod-openapi` isn't a dependency of `service-testing` yet, type the parameter from `createServiceApp`'s return type in `@arcturus/service-runtime`.
@@ -114,3 +114,4 @@ Implements [ticket 03](../tickets/03-each-service-serves-its-openapi-document-an
 - 2026-12-13: Scalar 1.87 deprecates `withDefaultFonts` (it loads no web fonts any more), so it isn't passed. It defaults `telemetry` to true and shows developer tools on localhost, both calling Scalar's servers, so the page passes `telemetry: false` and `showDeveloperTools: "never"`. The bundle can still reach Scalar's servers from features the developer uses, such as sharing a document; the tests prove only that the page loads nothing from another origin.
 - 2026-12-13: `@scalar/api-reference` brings about 250 packages, including Vue, as runtime dependencies of `service-runtime`, only to serve its prebuilt `dist/browser/standalone.js` (4.8 MB). Its `exports` don't include that file, so `api-page.ts` resolves it next to the package's main entry.
 - 2026-12-13: Deviation: `pnpm-workspace.yaml` denies `vue-demi`'s build script in `allowBuilds`, because `strictDepBuilds` failed the install on it. Its postinstall only switches Vue 2 and 3 shims, which the prebuilt bundle doesn't need.
+- 2026-12-13: `undocumentedRoutes` takes `Pick<ReturnType<typeof createServiceApp>, "routes" | "getOpenAPI31Document">` and reads the document from the app, so the API page needn't be on. It also strips a path parameter's inline regex and `?` marker. The lint ban on plain `Hono` apps doesn't apply to test files, so its test needs no disable comment.
