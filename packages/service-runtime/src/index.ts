@@ -19,7 +19,6 @@ export { configureLog, log, type LogFormat } from "./observability/log.ts";
 export {
   type ProblemDetails,
   type ProblemIssue,
-  problemDetails,
   problemResponses,
   type WithProblemDetails,
 } from "./errors/problem-details.ts";

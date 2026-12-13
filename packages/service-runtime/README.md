@@ -30,7 +30,7 @@ After a signal, it exits with 0 when nothing is left running, or 1 if the worker
 
 #### `problemResponses(...statuses)`
 
-Returns the `application/problem+json` responses, with the `problemDetails` schema, for the statuses a route can answer with an error: `...problemResponses(400, 404)` in a route's `responses`. They describe the route in the OpenAPI document; the client's error types come from `WithProblemDetails`.
+Returns the `application/problem+json` responses, with the schema of `ProblemDetails`, for the statuses a route can answer with an error: `...problemResponses(400, 404)` in a route's `responses`. They describe the route in the OpenAPI document; the client's error types come from `WithProblemDetails`.
 
 #### `createServiceApp({ db?, worker? })`
 
