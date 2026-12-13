@@ -44,7 +44,7 @@ Implements [ticket 01](../tickets/01-one-slices-response-is-type-checked-against
     - `passes a valid body to the handler`
   - **Check:** `vp check packages/service-runtime vite.config.ts`, then the user runs `! vp test packages/service-runtime/src/app/api-app.test.ts`.
 
-- [ ] **2. Define `send-message` with `createRoute`, and prove its response is type-checked**
+- [~] **2. Define `send-message` with `createRoute`, and prove its response is type-checked**
   - **Goal:** `send-message` is registered with `app.openapi` on a `createApiApp()` app. A type-level test shows that an undeclared status or a mismatched body fails type checking. The area router and the rest of the service are unchanged, and the build stays green.
   - **Files:**
     - `services/example/src/messaging/send-message/route.ts`:
@@ -78,3 +78,4 @@ Implements [ticket 01](../tickets/01-one-slices-response-is-type-checked-against
 - 2026-12-13: `@hono/zod-openapi` answers a body with a missing or non-JSON `Content-Type` with `HTTPException(415)` before zod runs, where Hono's validator threw a 400. `errorHandler` now treats that 415 like the 400, so the answer stays `400 invalid-request` as before. Step 1 adds the test `a body without a JSON content type answers 400 problem details without issues` for it.
 - 2026-12-13: `createRoute` is re-exported from `api-app.ts` (and from there by `index.ts`), so only `api-app.ts` is exempt from the new `@hono/zod-openapi` import ban in `vite.config.ts`.
 - 2026-12-13: An `OpenAPIHono` with no `defaultHook` inherits its parent's when mounted under one. Ticket 02 may lean on this when every level becomes an `OpenAPIHono`.
+- 2026-12-13: Spike result: the check holds with `@hono/zod-openapi` 1.6.4. Removing either `@ts-expect-error` fails `vp check` with TS2322, because the handler's return must be `TypedResponse<{ id: string }, 201, "json">`. A probe (not committed) showed that a bare `new Response(…)` and `c.text(…, 201)` are rejected the same way, so there's no untyped escape hatch. ADR 0071's condition is met.
