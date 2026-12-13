@@ -35,7 +35,7 @@ Implements [ticket 03](../tickets/03-each-service-serves-its-openapi-document-an
 
 ## Steps
 
-- [~] **1. Add the shared `apiPageSettings` to `service-runtime`**
+- [x] **1. Add the shared `apiPageSettings` to `service-runtime`**
   - **Goal:** a service can spread the flag into its settings schema; nothing reads it yet, so the build stays green.
   - **Files:**
     - `packages/service-runtime/src/settings.ts`: add `apiPageSettings = { API_PAGE_ENABLED: z.stringbool().default(false) }`, with a doc comment like `logSettings`'s.
@@ -47,7 +47,7 @@ Implements [ticket 03](../tickets/03-each-service-serves-its-openapi-document-an
     - `setting API_PAGE_ENABLED to true turns the API page on`
     - `an API_PAGE_ENABLED that isn't a boolean is a ConfigError naming it`
   - **Check:** `vp check packages/service-runtime`, and the developer runs `! vp test packages/service-runtime/src/settings.test.ts`.
-- [~] **2. Serve the document and the Scalar page from `createServiceApp` when the flag is on**
+- [x] **2. Serve the document and the Scalar page from `createServiceApp` when the flag is on**
   - **Goal:** with `apiPage.enabled`, every service's app serves `/openapi.json`, `/docs` and `/docs/scalar.js`; without it, none exists. No service passes the option yet, so behaviour is unchanged.
   - **Files:**
     - `packages/service-runtime/package.json`: add `@scalar/hono-api-reference` and `@scalar/api-reference`. The developer runs `vp install`, which applies the age gate. Check with context7 that the middleware's options are still `url`, `cdn`, `withDefaultFonts` and `pageTitle`, and find the bundle's path in the installed package. If its `exports` don't allow resolving `dist/browser/standalone.js`, resolve the package folder and join the path.
@@ -63,7 +63,7 @@ Implements [ticket 03](../tickets/03-each-service-serves-its-openapi-document-an
     - `every script the page loads is served by the service`: each `<script src>` and `<link href>` in the page is a relative path, and fetching it from the app answers 200
     - `the page loads nothing from another origin`: no `http://` or `https://` URL in the page's HTML
   - **Check:** `vp check packages/service-runtime`, and the developer runs `! vp test packages/service-runtime/src/app/service-app.test.ts`.
-- [~] **3. Add the `undocumentedRoutes` guard to `@arcturus/service-testing`**
+- [x] **3. Add the `undocumentedRoutes` guard to `@arcturus/service-testing`**
   - **Goal:** a test can find the routes an app serves but its document leaves out.
   - **Files:**
     - `packages/service-testing/src/undocumented-routes.ts` (new): `undocumentedRoutes(app: OpenAPIHono): string[]`, returning `"<METHOD> <path>"` for each route in `app.routes` with no matching operation in `app.getOpenAPI31Document(…)`. It skips middleware (method `ALL`) and `/openapi.json`, `/docs` and `/docs/scalar.js`, and turns `:param` into `{param}` before comparing. If `@hono/zod-openapi` isn't a dependency of `service-testing` yet, type the parameter from `createServiceApp`'s return type in `@arcturus/service-runtime`.
