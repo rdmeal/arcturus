@@ -3,6 +3,7 @@ import type { Clock, Database, WithProblemDetails } from "@arcturus/service-runt
 
 import type { GameServiceClient } from "./clients/game-service/game-service.ts";
 import type { Config } from "./config.ts";
+import { gameCatalogueRouter } from "./game-catalogue/router.ts";
 
 export interface Deps {
   config: Config;
@@ -16,7 +17,7 @@ export const createApp = (deps: Deps) => {
   return createServiceApp({
     db: deps.db,
     apiPage: { ...deps.config.apiPage, title: "Tournament runner" },
-  });
+  }).route("/game-catalogue", gameCatalogueRouter(deps));
 };
 
 export type AppType = WithProblemDetails<ReturnType<typeof createApp>>;
