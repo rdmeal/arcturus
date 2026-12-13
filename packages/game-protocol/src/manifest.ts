@@ -36,7 +36,8 @@ const enumOption = z
   .refine((option) => definesValue(option.values, option.default), {
     path: ["default"],
     message: "The default must be one of the option's values.",
-  });
+  })
+  .meta({ id: "EnumOptionDefinition" });
 
 const multiEnumOption = z
   .object({
@@ -52,7 +53,8 @@ const multiEnumOption = z
   .refine((option) => isDistinct(option.default), {
     path: ["default"],
     message: "Default values must be distinct.",
-  });
+  })
+  .meta({ id: "MultiEnumOptionDefinition" });
 
 const integerOption = z
   .object({
@@ -69,13 +71,16 @@ const integerOption = z
   .refine((option) => option.default >= option.minimum && option.default <= option.maximum, {
     path: ["default"],
     message: "The default must lie between the minimum and the maximum.",
-  });
+  })
+  .meta({ id: "IntegerOptionDefinition" });
 
-const booleanOption = z.object({
-  ...optionFields,
-  type: z.literal("boolean"),
-  default: z.boolean(),
-});
+const booleanOption = z
+  .object({
+    ...optionFields,
+    type: z.literal("boolean"),
+    default: z.boolean(),
+  })
+  .meta({ id: "BooleanOptionDefinition" });
 
 /** One game option: docs/adr/0083-define-game-options-as-ordered-typed-definitions.md. */
 export const gameOptionDefinition = z
@@ -104,9 +109,12 @@ export const gameManifest = z
     version: z.string().min(1),
     name: localizedText,
     description: localizedText,
-    playerCounts: z.array(z.int().positive()).min(1).refine(isDistinct, {
-      message: "Player counts must be distinct.",
-    }),
+    playerCounts: z
+      .array(z.int().positive())
+      .min(1)
+      .refine(isDistinct, { message: "Player counts must be distinct." })
+      // The refinement checks it; this publishes it in the OpenAPI document.
+      .meta({ uniqueItems: true }),
     results: z.object({ canTie: z.boolean(), hasScores: z.boolean() }),
     options: z.array(gameOptionDefinition).refine(hasUniqueKeys, {
       message: "Option keys must be unique.",

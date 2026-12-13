@@ -29,7 +29,8 @@
               "type": "integer",
               "exclusiveMinimum": 0
             },
-            "minItems": 1
+            "minItems": 1,
+            "uniqueItems": true
           },
           "results": {
             "type": "object",
@@ -81,141 +82,162 @@
       "GameOptionDefinition": {
         "oneOf": [
           {
-            "type": "object",
-            "properties": {
-              "key": {
-                "type": "string",
-                "pattern": "^[a-z][a-zA-Z0-9]*$/u"
-              },
-              "name": {
-                "$ref": "#/components/schemas/LocalizedText"
-              },
-              "description": {
-                "$ref": "#/components/schemas/LocalizedText"
-              },
-              "type": {
-                "type": "string",
-                "enum": ["enum"]
-              },
-              "values": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "value": {
-                      "type": "string",
-                      "minLength": 1
-                    },
-                    "name": {
-                      "$ref": "#/components/schemas/LocalizedText"
-                    }
-                  },
-                  "required": ["value", "name"]
-                },
-                "minItems": 1
-              },
-              "default": {
-                "type": "string"
-              }
-            },
-            "required": ["key", "name", "description", "type", "values", "default"]
+            "$ref": "#/components/schemas/EnumOptionDefinition"
           },
           {
-            "type": "object",
-            "properties": {
-              "key": {
-                "type": "string",
-                "pattern": "^[a-z][a-zA-Z0-9]*$/u"
-              },
-              "name": {
-                "$ref": "#/components/schemas/LocalizedText"
-              },
-              "description": {
-                "$ref": "#/components/schemas/LocalizedText"
-              },
-              "type": {
-                "type": "string",
-                "enum": ["multiEnum"]
-              },
-              "values": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "value": {
-                      "type": "string",
-                      "minLength": 1
-                    },
-                    "name": {
-                      "$ref": "#/components/schemas/LocalizedText"
-                    }
-                  },
-                  "required": ["value", "name"]
-                },
-                "minItems": 1
-              },
-              "default": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
-            },
-            "required": ["key", "name", "description", "type", "values", "default"]
+            "$ref": "#/components/schemas/MultiEnumOptionDefinition"
           },
           {
-            "type": "object",
-            "properties": {
-              "key": {
-                "type": "string",
-                "pattern": "^[a-z][a-zA-Z0-9]*$/u"
-              },
-              "name": {
-                "$ref": "#/components/schemas/LocalizedText"
-              },
-              "description": {
-                "$ref": "#/components/schemas/LocalizedText"
-              },
-              "type": {
-                "type": "string",
-                "enum": ["integer"]
-              },
-              "minimum": {
-                "type": "integer"
-              },
-              "maximum": {
-                "type": "integer"
-              },
-              "default": {
-                "type": "integer"
-              }
-            },
-            "required": ["key", "name", "description", "type", "minimum", "maximum", "default"]
+            "$ref": "#/components/schemas/IntegerOptionDefinition"
           },
           {
-            "type": "object",
-            "properties": {
-              "key": {
-                "type": "string",
-                "pattern": "^[a-z][a-zA-Z0-9]*$/u"
-              },
-              "name": {
-                "$ref": "#/components/schemas/LocalizedText"
-              },
-              "description": {
-                "$ref": "#/components/schemas/LocalizedText"
-              },
-              "type": {
-                "type": "string",
-                "enum": ["boolean"]
-              },
-              "default": {
-                "type": "boolean"
-              }
-            },
-            "required": ["key", "name", "description", "type", "default"]
+            "$ref": "#/components/schemas/BooleanOptionDefinition"
           }
-        ]
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "enum": "#/components/schemas/EnumOptionDefinition",
+            "multiEnum": "#/components/schemas/MultiEnumOptionDefinition",
+            "integer": "#/components/schemas/IntegerOptionDefinition",
+            "boolean": "#/components/schemas/BooleanOptionDefinition"
+          }
+        }
+      },
+      "EnumOptionDefinition": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-zA-Z0-9]*$/u"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "description": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["enum"]
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "name": {
+                  "$ref": "#/components/schemas/LocalizedText"
+                }
+              },
+              "required": ["value", "name"]
+            },
+            "minItems": 1
+          },
+          "default": {
+            "type": "string"
+          }
+        },
+        "required": ["key", "name", "description", "type", "values", "default"]
+      },
+      "MultiEnumOptionDefinition": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-zA-Z0-9]*$/u"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "description": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["multiEnum"]
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "name": {
+                  "$ref": "#/components/schemas/LocalizedText"
+                }
+              },
+              "required": ["value", "name"]
+            },
+            "minItems": 1
+          },
+          "default": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["key", "name", "description", "type", "values", "default"]
+      },
+      "IntegerOptionDefinition": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-zA-Z0-9]*$/u"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "description": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["integer"]
+          },
+          "minimum": {
+            "type": "integer"
+          },
+          "maximum": {
+            "type": "integer"
+          },
+          "default": {
+            "type": "integer"
+          }
+        },
+        "required": ["key", "name", "description", "type", "minimum", "maximum", "default"]
+      },
+      "BooleanOptionDefinition": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-zA-Z0-9]*$/u"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "description": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["boolean"]
+          },
+          "default": {
+            "type": "boolean"
+          }
+        },
+        "required": ["key", "name", "description", "type", "default"]
       },
       "SuggestedMatchSettings": {
         "type": "object",

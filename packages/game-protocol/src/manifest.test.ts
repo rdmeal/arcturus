@@ -88,6 +88,14 @@ describe("gameOptionDefinition", () => {
     expect(gameOptionDefinition.safeParse(option).success).toBe(false);
   });
 
+  test("an integer option whose minimum exceeds its maximum is rejected", () => {
+    const option = { ...integerOption, minimum: 5, maximum: 4, default: 5 };
+
+    // No default fits such bounds, so the issue on `maximum` is what shows this rule.
+    const paths = gameOptionDefinition.safeParse(option).error?.issues.map((issue) => issue.path);
+    expect(paths).toContainEqual(["maximum"]);
+  });
+
   test("an enum with a repeated value is rejected", () => {
     const option = { ...enumOption, values: [...enumOption.values, { value: "full", name: text }] };
 
@@ -118,6 +126,12 @@ describe("gameManifest", () => {
     };
 
     expect(gameManifest.safeParse(sharedKey).success).toBe(false);
+  });
+
+  test("a manifest with a repeated player count is rejected", () => {
+    const repeated = { ...manifest, playerCounts: [2, 2] };
+
+    expect(gameManifest.safeParse(repeated).success).toBe(false);
   });
 
   test("a manifest for another protocol major is rejected, but its major can still be read", () => {
