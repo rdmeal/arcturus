@@ -8,7 +8,7 @@ How to run Arcturus on your own machine while working on it, once your clone is 
 
 Docker Compose runs the infrastructure, and every service runs on your machine in watch mode, so a change to a service restarts it straight away. The reasons are in [Run infrastructure in Compose and services on the host](../adr/0030-run-infrastructure-in-compose-and-services-on-the-host.md).
 
-> **Status:** this describes the setup being built with the first services. So far, `vp run infra:up` and `vp run infra:down` run Postgres and otel-lgtm, and the temporary example service runs with its database scripts. The web frontend and the other services don't exist yet.
+> **Status:** this describes the setup being built with the first services. So far, `vp run infra:up` and `vp run infra:down` run Postgres and otel-lgtm, and the tournament runner and the temporary example service run with their database scripts. The web frontend and the other services don't exist yet.
 
 ## Before you start
 
