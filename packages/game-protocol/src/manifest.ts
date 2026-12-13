@@ -11,7 +11,14 @@ export type LocalizedText = z.infer<typeof localizedText>;
 const isDistinct = (items: readonly unknown[]): boolean => new Set(items).size === items.length;
 
 // camelCase, so a key is always a safe property name, never one such as `__proto__`.
-const optionKey = z.string().regex(/^[a-z][a-zA-Z0-9]*$/u);
+const optionKeyPattern = "^[a-z][a-zA-Z0-9]*$";
+
+// The converter keeps a regex's flags in the published pattern, which then matches nothing,
+// so the document gets the pattern as a plain string (protocol-package rule 4).
+const optionKey = z
+  .string()
+  .regex(new RegExp(optionKeyPattern, "u"))
+  .meta({ pattern: optionKeyPattern });
 
 const optionFields = {
   key: optionKey,

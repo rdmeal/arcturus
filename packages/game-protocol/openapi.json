@@ -109,7 +109,7 @@
         "properties": {
           "key": {
             "type": "string",
-            "pattern": "^[a-z][a-zA-Z0-9]*$/u"
+            "pattern": "^[a-z][a-zA-Z0-9]*$"
           },
           "name": {
             "$ref": "#/components/schemas/LocalizedText"
@@ -149,7 +149,7 @@
         "properties": {
           "key": {
             "type": "string",
-            "pattern": "^[a-z][a-zA-Z0-9]*$/u"
+            "pattern": "^[a-z][a-zA-Z0-9]*$"
           },
           "name": {
             "$ref": "#/components/schemas/LocalizedText"
@@ -192,7 +192,7 @@
         "properties": {
           "key": {
             "type": "string",
-            "pattern": "^[a-z][a-zA-Z0-9]*$/u"
+            "pattern": "^[a-z][a-zA-Z0-9]*$"
           },
           "name": {
             "$ref": "#/components/schemas/LocalizedText"
@@ -221,7 +221,7 @@
         "properties": {
           "key": {
             "type": "string",
-            "pattern": "^[a-z][a-zA-Z0-9]*$/u"
+            "pattern": "^[a-z][a-zA-Z0-9]*$"
           },
           "name": {
             "$ref": "#/components/schemas/LocalizedText"
