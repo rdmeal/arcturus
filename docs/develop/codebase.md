@@ -45,4 +45,10 @@ Three packages are shared by every service:
 - **`packages/service-testing`** (`@arcturus/service-testing`): the test harness that API tests are built on. It is only ever a dev dependency.
 - **`packages/test-database`** (`@arcturus/test-database`): the tests' Postgres container and a fresh database for each test, used by `service-testing` and by `service-runtime`'s own tests. It is only ever a dev dependency.
 
+Protocol packages follow the [Protocol package](../patterns/protocol-package.md) pattern. Services and games import them; they aren't shared by every service:
+
+- **`packages/game-protocol`** (`@arcturus/game-protocol`): the game protocol's zod schemas, route values and committed OpenAPI document. See its [README](../../packages/game-protocol/README.md).
+
+The first game is rock-paper-scissors. Its contract package is `games/rock-paper-scissors/contract` (`@arcturus/rock-paper-scissors-contract`, [README](../../games/rock-paper-scissors/contract/README.md)), and its game service is `games/rock-paper-scissors/service` (`@arcturus/rock-paper-scissors-service`, [README](../../games/rock-paper-scissors/service/README.md)).
+
 `services/example` is a temporary example service. It sets the patterns' exemplars until real services replace it.

@@ -119,7 +119,7 @@ Implements [ticket 01](../tickets/01-a-game-service-serves-its-manifest.md), par
   - **Tests:** `games/rock-paper-scissors/service/src/health.test.ts`: `the service is live` and `the service is ready`, mirroring `services/example/src/health.test.ts` without the database checks.
   - **Check:** `vp check games/rock-paper-scissors/service` and `vp test games/rock-paper-scissors/service` (run by the user)
 
-- [x] **5. Serve the manifest from get-manifest**
+- [~] **5. Serve the manifest from get-manifest**
   - **Goal:** `GET /get-manifest` answers rock-paper-scissors' manifest, registered from the game protocol's `getManifestRouteConfig`.
   - **Files:**
     - `games/rock-paper-scissors/service/src/get-manifest/manifest.ts`: `manifest`, of type `GameManifest`, with these values:
@@ -139,7 +139,7 @@ Implements [ticket 01](../tickets/01-a-game-service-serves-its-manifest.md), par
     - `the manifest has no suggested match settings`
   - **Check:** `vp check games/rock-paper-scissors/service` and `vp test games/rock-paper-scissors/service` (run by the user)
 
-- [ ] **6. Document the new packages and the port**
+- [x] **6. Document the new packages and the port**
   - **Goal:** the codebase guide lists the three packages, and the port table allocates 3100.
   - **Files:**
     - `docs/develop/codebase.md`: list `@arcturus/game-protocol` under the shared packages, in a sentence or a new list beside the three shared by every service, linking the protocol-package pattern. Name rock-paper-scissors' contract package and its game service as the first `games/<game>/contract` and `games/<game>/service`.
