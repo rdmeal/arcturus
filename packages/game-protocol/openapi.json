@@ -182,7 +182,8 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "uniqueItems": true
           }
         },
         "required": ["key", "name", "description", "type", "values", "default"]

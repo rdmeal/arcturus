@@ -10,7 +10,6 @@ export type LocalizedText = z.infer<typeof localizedText>;
 
 const isDistinct = (items: readonly unknown[]): boolean => new Set(items).size === items.length;
 
-// camelCase, so a key is always a safe property name, never one such as `__proto__`.
 const optionKeyPattern = "^[a-z][a-zA-Z0-9]*$";
 
 // The converter keeps a regex's flags in the published pattern, which then matches nothing,
@@ -18,7 +17,11 @@ const optionKeyPattern = "^[a-z][a-zA-Z0-9]*$";
 const optionKey = z
   .string()
   .regex(new RegExp(optionKeyPattern, "u"))
-  .meta({ pattern: optionKeyPattern });
+  .meta({ pattern: optionKeyPattern })
+  // A key every object inherits, such as `constructor`, would read as set when a game fills in defaults.
+  .refine((key) => !(key in Object.prototype), {
+    message: "The key must not be a name every JavaScript object inherits, such as constructor.",
+  });
 
 const optionFields = {
   key: optionKey,
@@ -51,7 +54,8 @@ const multiEnumOption = z
     ...optionFields,
     type: z.literal("multiEnum"),
     values: enumValues,
-    default: z.array(z.string()),
+    // The refinement below checks it; this publishes it in the OpenAPI document.
+    default: z.array(z.string()).meta({ uniqueItems: true }),
   })
   .refine((option) => option.default.every((value) => definesValue(option.values, value)), {
     path: ["default"],

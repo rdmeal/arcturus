@@ -163,3 +163,4 @@ Implements [ticket 01](../tickets/01-a-game-service-serves-its-manifest.md), par
 - 2026-12-13: Step 5's `getManifestRoute()` takes no `deps`, because an unused parameter fails lint.
 - 2026-12-13: After review R1.1: option keys must be camelCase (`/^[a-z][a-zA-Z0-9]*$/u`), enum values distinct, and a multiEnum default free of repeats; ADR 0083 records the rules.
 - 2026-12-13: After review R2.1: `@asteasolutions/zod-to-openapi` copies a regex's flags into the published `pattern`, so `optionKey` publishes its pattern through `.meta({ pattern })`; protocol-package rule 4 says so.
+- 2026-12-13: After review R2.2 and R2.3: option keys also exclude names every JavaScript object inherits (`constructor`, `toString`, …), and a multiEnum default publishes `uniqueItems`; ADR 0083 updated.

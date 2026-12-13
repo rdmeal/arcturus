@@ -108,7 +108,7 @@ describe("gameOptionDefinition", () => {
     expect(gameOptionDefinition.safeParse(option).success).toBe(false);
   });
 
-  test.for(["__proto__", "has space", "Rounds", " "])(
+  test.for(["__proto__", "constructor", "toString", "has space", "Rounds", " "])(
     "an option key that isn't camelCase is rejected (%s)",
     (key) => {
       const option = { ...booleanOption, key };
