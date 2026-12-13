@@ -49,7 +49,7 @@ Implements [ticket 02](../tickets/02-every-route-is-defined-with-createroute.md)
   - **Tests:** the existing `service-app.test.ts` (request logging with the matched route, health logged at debug, every readiness case), `services/example/src/health.test.ts`, `health-ready.test.ts` and `request-log.test.ts`, unchanged.
   - **Check:** `vp check packages/service-runtime services/example`, then the user runs `! vp test packages/service-runtime/src/app services/example/src/health.test.ts services/example/src/health-ready.test.ts services/example/src/request-log.test.ts`.
 
-- [~] **3. Convert the example service's slices and area routers**
+- [x] **3. Convert the example service's slices and area routers**
   - **Goal:** every slice is a `createRoute` value on `createApiApp()`, each declares its `problemResponses`, and both area routers start from `createApiApp()`. The API tests pass unchanged and `AppType` still type-checks.
   - **Files:**
     - `services/example/src/messaging/get-message/route.ts`: `getMessageRouteConfig` (`get`, `/get-message`, `request.query: getMessageInput`, `200` with `getMessageOutput`, `...problemResponses(400, 404)`); `getMessageRoute(deps)` registers it with `.openapi`.
