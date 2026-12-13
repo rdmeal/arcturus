@@ -151,11 +151,11 @@ Implements [ticket 01](../tickets/01-a-game-service-serves-its-manifest.md), par
 
 **7. Acceptance criteria**, checked at the test boundary:
 
-- [ ] The game service answers get-manifest with a manifest that parses with the game protocol package's schema: proven by `the manifest parses with the game protocol's schema` in `games/rock-paper-scissors/service/src/get-manifest/get-manifest.test.ts`.
-- [ ] The manifest says two players, `canTie` and `hasScores` true, and defines `rounds` as an integer option from 1 to 99 with a default of 3: proven by `the manifest says two players, with ties possible and scores carried` and `the manifest defines rounds as an integer option from 1 to 99 with a default of 3` in the same file.
-- [ ] The game protocol's OpenAPI document is committed, and CI fails when it differs from what the package generates: proven by `the committed OpenAPI document is what the package generates` in `packages/game-protocol/src/document.test.ts`, run by `vp test` in the quality gate's test job.
-- [ ] An option definition of each type (`enum`, `multiEnum`, `integer`, `boolean`) parses, and one without a default is rejected: proven by the `an … option parses` tests and `an option without a default is rejected` in `packages/game-protocol/src/manifest.test.ts`.
-- [ ] The codebase guide lists the game protocol package, rock-paper-scissors' contract package and its game service: proven by step 6's change to `docs/develop/codebase.md`, checked by reading it.
+- [~] The game service answers get-manifest with a manifest that parses with the game protocol package's schema: proven by `the manifest parses with the game protocol's schema` in `games/rock-paper-scissors/service/src/get-manifest/get-manifest.test.ts`.
+- [~] The manifest says two players, `canTie` and `hasScores` true, and defines `rounds` as an integer option from 1 to 99 with a default of 3: proven by `the manifest says two players, with ties possible and scores carried` and `the manifest defines rounds as an integer option from 1 to 99 with a default of 3` in the same file.
+- [~] The game protocol's OpenAPI document is committed, and CI fails when it differs from what the package generates: proven by `the committed OpenAPI document is what the package generates` in `packages/game-protocol/src/document.test.ts`, run by `vp test` in the quality gate's test job.
+- [~] An option definition of each type (`enum`, `multiEnum`, `integer`, `boolean`) parses, and one without a default is rejected: proven by the `an … option parses` tests and `an option without a default is rejected` in `packages/game-protocol/src/manifest.test.ts`.
+- [x] The codebase guide lists the game protocol package, rock-paper-scissors' contract package and its game service: proven by step 6's change to `docs/develop/codebase.md`, checked by reading it.
 
 ## Notes
 
