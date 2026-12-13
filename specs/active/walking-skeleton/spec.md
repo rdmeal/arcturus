@@ -1,6 +1,6 @@
 ---
 type: spec
-status: ready
+status: in-progress
 scopes: [arcturus, tournament-runner, player-gateway, rock-paper-scissors]
 created: 2026-12-12
 ---
