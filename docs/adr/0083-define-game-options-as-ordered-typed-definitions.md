@@ -18,11 +18,11 @@ The walking skeleton's spec sets four option types: `enum`, `multiEnum`, `intege
 
 We will define a manifest's `options` as an array of option definitions, in the order the game wants them shown, with keys unique within the array. Each definition has:
 
-- a `key`, the name the option's value is passed under;
+- a `key`, the name the option's value is passed under, in camelCase (a lowercase letter, then letters and digits), so it is always a safe property name in every language;
 - a `name` and a `description`, as localized text (see [Shape the game manifest for protocol major 1](./0082-shape-the-game-manifest-for-protocol-major-1.md));
 - a `type`, and fields for that type:
-  - **`enum`:** `values`, a non-empty list of `{ value, name }` with `value` a string and `name` localized text, and a `default` that is one of the values;
-  - **`multiEnum`:** the same `values`, and a `default` that is a list of some of them;
+  - **`enum`:** `values`, a non-empty list of `{ value, name }` with `value` a string, distinct within the list, and `name` localized text, and a `default` that is one of the values;
+  - **`multiEnum`:** the same `values`, and a `default` that is a list of some of them, none repeated;
   - **`integer`:** an integer `minimum` and `maximum`, with the minimum no greater than the maximum, and a `default` between them;
   - **`boolean`:** a boolean `default`.
 
@@ -30,9 +30,10 @@ Every definition has a `default`. A definition without one, or with one that doe
 
 ## Consequences
 
+- A key such as `__proto__`, which a JavaScript object treats as its prototype rather than a property, can't reach the runner's stored settings or a game's options, and a chosen enum value always has one label.
 - The frontend shows options in the order the game chose, whichever language the game is written in.
 - Every option can always be defaulted, by the runner when a tournament is created and by the game when start match leaves its key out.
-- The checks that a default fits its type, and that keys are unique, can't be expressed in the generated OpenAPI document. They live in the zod schema, and the game-author guide states them.
+- The checks that a default fits its type, and that keys, values and defaults have no repeats, can't be expressed in the generated OpenAPI document. They live in the zod schema, and the game-author guide states them.
 - The four types are a closed set within major 1. Adding a type is additive only for receivers that ignore what they don't know, so a new type needs care: a runner that can't show or check it has to treat the option, or the game, as it would any other unsupported feature.
 - Options can't depend on each other, such as one option's range depending on another's value. A game that needs that checks the combination itself and rejects it at start match.
 

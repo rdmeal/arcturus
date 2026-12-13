@@ -8,15 +8,25 @@ export const localizedText = z
 
 export type LocalizedText = z.infer<typeof localizedText>;
 
+const isDistinct = (items: readonly unknown[]): boolean => new Set(items).size === items.length;
+
+// camelCase, so a key is always a safe property name, never one such as `__proto__`.
+const optionKey = z.string().regex(/^[a-z][a-zA-Z0-9]*$/u);
+
 const optionFields = {
-  key: z.string().min(1),
+  key: optionKey,
   name: localizedText,
   description: localizedText,
 };
 
 const enumValue = z.object({ value: z.string().min(1), name: localizedText });
 
-const enumValues = z.array(enumValue).min(1);
+const enumValues = z
+  .array(enumValue)
+  .min(1)
+  .refine((values) => isDistinct(values.map((defined) => defined.value)), {
+    message: "Values must be distinct.",
+  });
 
 const definesValue = (values: readonly z.infer<typeof enumValue>[], value: string): boolean =>
   values.some((defined) => defined.value === value);
@@ -38,6 +48,10 @@ const multiEnumOption = z
   .refine((option) => option.default.every((value) => definesValue(option.values, value)), {
     path: ["default"],
     message: "Every default value must be one of the option's values.",
+  })
+  .refine((option) => isDistinct(option.default), {
+    path: ["default"],
+    message: "Default values must be distinct.",
   });
 
 const integerOption = z
@@ -81,7 +95,7 @@ export const suggestedMatchSettings = z
 export type SuggestedMatchSettings = z.infer<typeof suggestedMatchSettings>;
 
 const hasUniqueKeys = (options: readonly GameOptionDefinition[]): boolean =>
-  new Set(options.map((option) => option.key)).size === options.length;
+  isDistinct(options.map((option) => option.key));
 
 /** A game service's description of itself: docs/adr/0082-shape-the-game-manifest-for-protocol-major-1.md. */
 export const gameManifest = z
@@ -90,12 +104,9 @@ export const gameManifest = z
     version: z.string().min(1),
     name: localizedText,
     description: localizedText,
-    playerCounts: z
-      .array(z.int().positive())
-      .min(1)
-      .refine((counts) => new Set(counts).size === counts.length, {
-        message: "Player counts must be distinct.",
-      }),
+    playerCounts: z.array(z.int().positive()).min(1).refine(isDistinct, {
+      message: "Player counts must be distinct.",
+    }),
     results: z.object({ canTie: z.boolean(), hasScores: z.boolean() }),
     options: z.array(gameOptionDefinition).refine(hasUniqueKeys, {
       message: "Option keys must be unique.",

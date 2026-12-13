@@ -87,6 +87,27 @@ describe("gameOptionDefinition", () => {
 
     expect(gameOptionDefinition.safeParse(option).success).toBe(false);
   });
+
+  test("an enum with a repeated value is rejected", () => {
+    const option = { ...enumOption, values: [...enumOption.values, { value: "full", name: text }] };
+
+    expect(gameOptionDefinition.safeParse(option).success).toBe(false);
+  });
+
+  test("a multiEnum default with a repeated value is rejected", () => {
+    const option = { ...multiEnumOption, default: ["short", "short"] };
+
+    expect(gameOptionDefinition.safeParse(option).success).toBe(false);
+  });
+
+  test.for(["__proto__", "has space", "Rounds", " "])(
+    "an option key that isn't camelCase is rejected (%s)",
+    (key) => {
+      const option = { ...booleanOption, key };
+
+      expect(gameOptionDefinition.safeParse(option).success).toBe(false);
+    },
+  );
 });
 
 describe("gameManifest", () => {
