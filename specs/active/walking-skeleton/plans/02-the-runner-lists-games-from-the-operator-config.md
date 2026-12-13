@@ -100,7 +100,7 @@ Implements [ticket 02](../tickets/02-the-runner-lists-games-from-the-operator-co
   - **Tests:** none new.
   - **Check:** `vp check packages/migrations packages/workspace services/example services/tournament-runner`, `vp fmt --check docs`, and `node -e 'console.log(JSON.stringify(require("./services/example/.gmrc.cjs")))'` unchanged from before the move; the developer runs `! vp install`.
 
-- [~] **4. Load the operator config**
+- [x] **4. Load the operator config**
   - **Goal:** the runner reads, validates and resolves the operator config at startup, and fails with a message naming the position of a syntax error or the field of an invalid value. The build stays green.
   - **Files:**
     - `services/tournament-runner/package.json`: add `jsonc-parser`, through the checks of ADR 0020 (check its docs with context7 first).
@@ -120,7 +120,7 @@ Implements [ticket 02](../tickets/02-the-runner-lists-games-from-the-operator-co
     - "loads the committed development config" (calls `loadConfig()`)
   - **Check:** `vp check services/tournament-runner`, then the developer runs `! vp test services/tournament-runner/src/config.test.ts`.
 
-- [~] **5. Fake game services with the protocol package**
+- [x] **5. Fake game services with the protocol package**
   - **Goal:** the runner has a game service client whose manifest fetch is faked in every test from the game protocol package's schemas. The build stays green.
   - **Files:**
     - `src/clients/game-service/game-service.ts`: `createGameServiceClient()` with `getManifest(gameUrl: string): Promise<ManifestFetch>`, where `ManifestFetch` is `{ kind: "fetched"; manifest: GameManifest } | { kind: "unsupported-major"; major: number } | { kind: "invalid"; issues } | { kind: "unreachable"; error }`. It calls `getManifestRouteConfig`'s path with a timeout of about 5 seconds, reads the major with `protocolMajor` first, then parses with `gameManifest`. A non-2xx status is `unreachable`.
