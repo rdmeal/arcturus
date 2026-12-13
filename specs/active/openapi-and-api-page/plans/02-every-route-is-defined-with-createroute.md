@@ -49,7 +49,7 @@ Implements [ticket 02](../tickets/02-every-route-is-defined-with-createroute.md)
   - **Tests:** the existing `service-app.test.ts` (request logging with the matched route, health logged at debug, every readiness case), `services/example/src/health.test.ts`, `health-ready.test.ts` and `request-log.test.ts`, unchanged.
   - **Check:** `vp check packages/service-runtime services/example`, then the user runs `! vp test packages/service-runtime/src/app services/example/src/health.test.ts services/example/src/health-ready.test.ts services/example/src/request-log.test.ts`.
 
-- [ ] **3. Convert the example service's slices and area routers**
+- [~] **3. Convert the example service's slices and area routers**
   - **Goal:** every slice is a `createRoute` value on `createApiApp()`, each declares its `problemResponses`, and both area routers start from `createApiApp()`. The API tests pass unchanged and `AppType` still type-checks.
   - **Files:**
     - `services/example/src/messaging/get-message/route.ts`: `getMessageRouteConfig` (`get`, `/get-message`, `request.query: getMessageInput`, `200` with `getMessageOutput`, `...problemResponses(400, 404)`); `getMessageRoute(deps)` registers it with `.openapi`.
@@ -104,3 +104,6 @@ Implements [ticket 02](../tickets/02-every-route-is-defined-with-createroute.md)
 - [ ] The decision on shared problem-details responses is applied to every route and recorded in the vertical-slice pattern: proven by `problemResponses` in every slice's `route.ts` (step 3), `a route's declared problem responses appear in its document as problem details` in `packages/service-runtime/src/app/api-app.test.ts`, and vertical-slice rule 8 (step 5).
 
 ## Notes
+
+- 2026-12-13: Step 3 stopped on its stop condition. A route's declared problem response reaches the client through Hono's `JSONParsed`, which turns `issues?: ProblemIssue[]` into `issues?: ProblemIssue[] | undefined`. `WithProblemDetails` keeps the exact type, so `InferResponseType<…, 400 | 404>` becomes a union of the two and the `toEqualTypeOf<ProblemDetails>()` assertions fail. Making `issues` `z.optional` (not `z.exactOptional`) merges them and the example's assertions pass, but `ProblemDetails` gains `| undefined` on `issues`, which step 1's `problem-details.test-d.ts` rejects. Awaiting the developer's ruling. The slice conversions are left uncommitted.
+- 2026-12-13: Ruling (option A): `problemDetails.issues` is `z.optional`, so `ProblemDetails` has `issues?: ProblemIssue[] | undefined`, matching what a declared problem response infers, and the client's `400`/`404` types are `ProblemDetails` again. `problem-details.test-d.ts` (step 1's guard) now expects that shape. Deviation for the PR: the client type of `issues` gains `| undefined`.

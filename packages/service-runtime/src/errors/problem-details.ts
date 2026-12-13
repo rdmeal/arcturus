@@ -22,7 +22,7 @@ export const problemDetails = z.object({
   status: z.number(),
   detail: z.string(),
   code: z.string(),
-  issues: z.exactOptional(z.array(problemIssue)),
+  issues: z.optional(z.array(problemIssue)),
 });
 
 /** The body of every error response, as `problemDetails` describes it. */

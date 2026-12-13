@@ -1,10 +1,11 @@
-import { createApiApp, createRoute } from "@arcturus/service-runtime";
+import { createApiApp, createRoute, problemResponses } from "@arcturus/service-runtime";
 
 import type { Deps } from "../../app.ts";
 import { sendMessage } from "./handler.ts";
 import { sendMessageInput, sendMessageOutput } from "./schemas.ts";
 
 const created = 201;
+const badRequest = 400;
 
 export const sendMessageRouteConfig = createRoute({
   method: "post",
@@ -17,6 +18,7 @@ export const sendMessageRouteConfig = createRoute({
       content: { "application/json": { schema: sendMessageOutput } },
       description: "The message is stored and queued for delivery.",
     },
+    ...problemResponses(badRequest),
   },
 });
 
