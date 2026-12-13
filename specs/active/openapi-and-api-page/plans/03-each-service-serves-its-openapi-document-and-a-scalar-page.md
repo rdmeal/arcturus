@@ -88,7 +88,7 @@ Implements [ticket 03](../tickets/03-each-service-serves-its-openapi-document-an
     - `the document carries a route's request and response schemas`: for one POST route, the operation has a `requestBody` JSON schema, and its success response has a JSON schema
     - `the page is served and loads the service's document`
   - **Check:** `vp check services/example`, and the developer runs `! vp test services/example`, since the existing API tests must still pass with the flag on.
-- [ ] **5. Write down the decisions**
+- [x] **5. Write down the decisions**
   - **Goal:** a contributor finds the paths, the flag and the guard where they look.
   - **Files:**
     - `docs/develop/tech-stack.md`: add an "API page" row: [Scalar](https://scalar.com/), served from the npm package behind a config flag, linking ADR [0072](../../../../docs/adr/0072-serve-a-scalar-api-page-behind-a-config-flag.md).
