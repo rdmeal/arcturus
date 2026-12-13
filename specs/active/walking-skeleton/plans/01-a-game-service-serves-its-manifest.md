@@ -29,7 +29,7 @@ Implements [ticket 01](../tickets/01-a-game-service-serves-its-manifest.md), par
 
 ## Steps
 
-- [ ] **1. Add contract packages to the workspace**
+- [x] **1. Add contract packages to the workspace**
   - **Goal:** `games/*/contract` packages are workspace packages that format, lint and test like every other. No package exists there yet, so the build stays green.
   - **Files:**
     - `pnpm-workspace.yaml`: add `games/*/contract`.

@@ -7,6 +7,7 @@ const workspaceGlobs = [
   "packages/*",
   "games/*/service",
   "games/*/agents",
+  "games/*/contract",
   "tools/*",
 ];
 
