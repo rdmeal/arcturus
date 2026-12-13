@@ -29,7 +29,7 @@ Implements [ticket 02](../tickets/02-every-route-is-defined-with-createroute.md)
 
 ## Steps
 
-- [ ] **1. Declare problem-details responses from `service-runtime`**
+- [~] **1. Declare problem-details responses from `service-runtime`**
   - **Goal:** `service-runtime` exports `problemDetails` and `problemResponses`. No route uses them yet, and `ProblemDetails` keeps the same type, so the build stays green.
   - **Files:**
     - `packages/service-runtime/src/errors/problem-details.ts`: `problemDetails` zod schema (`type: z.literal("about:blank")`, `title`, `status`, `detail`, `code`, optional `issues` of `{ path, code, message }`), with `ProblemDetails` and `ProblemIssue` inferred from it. `problemResponses<S extends ProblemStatus>(...statuses: S[])`, returning `{ [status]: { content: { "application/problem+json": { schema: problemDetails } }, description } }` for each status, with a standard description per status (e.g. "The request is not valid." for 400). Export `ProblemStatus` only if a route type needs it.
