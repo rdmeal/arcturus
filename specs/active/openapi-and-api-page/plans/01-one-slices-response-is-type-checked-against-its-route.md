@@ -59,7 +59,7 @@ Implements [ticket 01](../tickets/01-one-slices-response-is-type-checked-against
   - **If the check doesn't hold:** if either `@ts-expect-error` line is reported unused, which means the library doesn't reject that handler, try only the obvious fixes: returning with an explicit status, or `strict` options from the library's docs. If neither works, don't weaken the test. Write the finding in Notes (what compiled that shouldn't have, and the library version), leave steps 3 and 4 unticked, and stop, so that ADR 0071 is revisited before ticket 02.
   - **Check:** `vp check services/example`. Then, to confirm the expectations bite, remove each `@ts-expect-error` in turn and see `vp check` fail, then restore it. The user runs `! vp test services/example/src/messaging/send-message`.
 
-- [ ] **3. List `@hono/zod-openapi` in the tech stack guide**
+- [x] **3. List `@hono/zod-openapi` in the tech stack guide**
   - **Goal:** the guide names the library and links its ADR.
   - **Files:** `docs/develop/tech-stack.md`: add a row (or extend the HTTP framework row) for API routes and OpenAPI generation with [`@hono/zod-openapi`](https://github.com/honojs/middleware/tree/main/packages/zod-openapi), linking [0071](../../../../docs/adr/0071-generate-openapi-documents-with-hono-zod-openapi.md).
   - **Read first:** the `writing-docs` skill.
