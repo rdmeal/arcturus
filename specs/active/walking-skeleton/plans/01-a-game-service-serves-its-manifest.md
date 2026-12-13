@@ -39,7 +39,7 @@ Implements [ticket 01](../tickets/01-a-game-service-serves-its-manifest.md), par
   - **Tests:** none; configuration only.
   - **Check:** `vp check --no-fmt`
 
-- [~] **2. Create the game protocol package with the manifest and get-manifest**
+- [x] **2. Create the game protocol package with the manifest and get-manifest**
   - **Goal:** `@arcturus/game-protocol` exports the manifest schema and the get-manifest route, generates its OpenAPI document, and commits it with tests that fail when it's stale.
   - **Files:**
     - `packages/game-protocol/package.json`:
@@ -95,7 +95,7 @@ Implements [ticket 01](../tickets/01-a-game-service-serves-its-manifest.md), par
   - **Tests:** none. The package holds a constant, and step 5's tests use it.
   - **Check:** `vp check games/rock-paper-scissors/contract`
 
-- [~] **4. Create the rock-paper-scissors game service skeleton**
+- [x] **4. Create the rock-paper-scissors game service skeleton**
   - **Goal:** `@arcturus/rock-paper-scissors-service` starts on port 3100 with health checks and its API page, and has no database or worker. The build stays green.
   - **Files:**
     - `games/rock-paper-scissors/service/package.json`:
