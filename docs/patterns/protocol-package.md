@@ -30,7 +30,7 @@ Whenever a protocol between Arcturus and code from other repositories is written
 
 ## Exemplar
 
-None yet: established by the first ticket that uses it.
+`packages/game-protocol`: `getManifestRoute` in `src/get-manifest.ts` (a route), `gameProtocolRoutes` in `src/routes.ts` (the list), `gameProtocolDocument` in `src/document.ts` with `src/generate.ts` (the document and its script), and `src/document.test.ts` (the staleness and route-list tests).
 
 ## Related
 

@@ -1,0 +1,110 @@
+import { z } from "zod";
+
+/** Text by language tag, in which English is required: docs/adr/0082-shape-the-game-manifest-for-protocol-major-1.md. */
+export const localizedText = z
+  .object({ en: z.string().min(1) })
+  .catchall(z.string().min(1))
+  .meta({ id: "LocalizedText", description: "Text by language tag. `en` is required." });
+
+export type LocalizedText = z.infer<typeof localizedText>;
+
+const optionFields = {
+  key: z.string().min(1),
+  name: localizedText,
+  description: localizedText,
+};
+
+const enumValue = z.object({ value: z.string().min(1), name: localizedText });
+
+const enumValues = z.array(enumValue).min(1);
+
+const definesValue = (values: readonly z.infer<typeof enumValue>[], value: string): boolean =>
+  values.some((defined) => defined.value === value);
+
+const enumOption = z
+  .object({ ...optionFields, type: z.literal("enum"), values: enumValues, default: z.string() })
+  .refine((option) => definesValue(option.values, option.default), {
+    path: ["default"],
+    message: "The default must be one of the option's values.",
+  });
+
+const multiEnumOption = z
+  .object({
+    ...optionFields,
+    type: z.literal("multiEnum"),
+    values: enumValues,
+    default: z.array(z.string()),
+  })
+  .refine((option) => option.default.every((value) => definesValue(option.values, value)), {
+    path: ["default"],
+    message: "Every default value must be one of the option's values.",
+  });
+
+const integerOption = z
+  .object({
+    ...optionFields,
+    type: z.literal("integer"),
+    minimum: z.int(),
+    maximum: z.int(),
+    default: z.int(),
+  })
+  .refine((option) => option.minimum <= option.maximum, {
+    path: ["maximum"],
+    message: "The maximum must not be less than the minimum.",
+  })
+  .refine((option) => option.default >= option.minimum && option.default <= option.maximum, {
+    path: ["default"],
+    message: "The default must lie between the minimum and the maximum.",
+  });
+
+const booleanOption = z.object({
+  ...optionFields,
+  type: z.literal("boolean"),
+  default: z.boolean(),
+});
+
+/** One game option: docs/adr/0083-define-game-options-as-ordered-typed-definitions.md. */
+export const gameOptionDefinition = z
+  .discriminatedUnion("type", [enumOption, multiEnumOption, integerOption, booleanOption])
+  .meta({ id: "GameOptionDefinition" });
+
+export type GameOptionDefinition = z.infer<typeof gameOptionDefinition>;
+
+export const suggestedMatchSettings = z
+  .object({
+    decisionDeadlineSeconds: z.int().positive().optional(),
+    errorBudget: z.int().positive().optional(),
+    maximumMatchDurationSeconds: z.int().positive().optional(),
+  })
+  .meta({ id: "SuggestedMatchSettings" });
+
+export type SuggestedMatchSettings = z.infer<typeof suggestedMatchSettings>;
+
+const hasUniqueKeys = (options: readonly GameOptionDefinition[]): boolean =>
+  new Set(options.map((option) => option.key)).size === options.length;
+
+/** A game service's description of itself: docs/adr/0082-shape-the-game-manifest-for-protocol-major-1.md. */
+export const gameManifest = z
+  .object({
+    protocolVersion: z.literal(1),
+    version: z.string().min(1),
+    name: localizedText,
+    description: localizedText,
+    playerCounts: z
+      .array(z.int().positive())
+      .min(1)
+      .refine((counts) => new Set(counts).size === counts.length, {
+        message: "Player counts must be distinct.",
+      }),
+    results: z.object({ canTie: z.boolean(), hasScores: z.boolean() }),
+    options: z.array(gameOptionDefinition).refine(hasUniqueKeys, {
+      message: "Option keys must be unique.",
+    }),
+    suggestedMatchSettings: suggestedMatchSettings.optional(),
+  })
+  .meta({ id: "GameManifest" });
+
+export type GameManifest = z.infer<typeof gameManifest>;
+
+/** Reads only a manifest's major, so a manifest for another major can be told apart from an invalid one. */
+export const protocolMajor = z.looseObject({ protocolVersion: z.int().positive() });

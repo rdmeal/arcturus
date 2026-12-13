@@ -191,6 +191,15 @@ export default defineConfig({
         rules: { "no-restricted-imports": ["error", productionImportBans] },
       },
       {
+        // A protocol package's routes are values both sides implement, and it builds no app
+        // that serves them (protocol-package rule 2: docs/patterns/protocol-package.md).
+        // Before the test-file override, so its tests still get the test-only bans.
+        files: ["packages/*-protocol/**"],
+        rules: {
+          "no-restricted-imports": ["error", { paths: honoAppBans, patterns: testCodeBans }],
+        },
+      },
+      {
         files: testOnlyFiles,
         rules: {
           "no-restricted-imports": ["error", testImportBans],
