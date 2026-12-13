@@ -27,6 +27,7 @@ export interface ProblemDetails {
 }
 
 const badRequest = 400;
+const unsupportedMediaType = 415;
 const notFound = 404;
 const conflict = 409;
 const unprocessableContent = 422;
@@ -92,8 +93,12 @@ export const errorHandler: ErrorHandler = (error, c) => {
   if (error instanceof RequestValidationError) {
     return problem(c, badRequest, { ...invalidRequest, issues: error.issues });
   }
-  // Hono's validator throws this for a body that isn't JSON, before zod sees it.
-  if (error instanceof HTTPException && error.status === badRequest) {
+  // Hono's validator throws 400 for a body that isn't JSON, and createApiApp's
+  // routes 415 for one without a JSON content type, both before zod sees it.
+  if (
+    error instanceof HTTPException &&
+    (error.status === badRequest || error.status === unsupportedMediaType)
+  ) {
     return problem(c, badRequest, invalidRequest);
   }
   log.error({ err: error }, "unexpected error");

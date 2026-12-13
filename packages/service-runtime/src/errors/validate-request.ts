@@ -21,6 +21,10 @@ const toIssue = (issue: z.core.$ZodIssue): ProblemIssue => ({
   message: issue.message,
 });
 
+/** The error every request validator throws for a failed zod parse. */
+export const requestValidationError = (error: z.core.$ZodError): RequestValidationError =>
+  new RequestValidationError(error.issues.map(toIssue));
+
 /** `zValidator`, answering a failure with problem details (error-handling rule 7). */
 export const validateRequest = <T extends z.ZodType, Target extends keyof ValidationTargets>(
   target: Target,
@@ -29,6 +33,6 @@ export const validateRequest = <T extends z.ZodType, Target extends keyof Valida
 ) =>
   zValidator(target, schema, (result) => {
     if (!result.success) {
-      throw new RequestValidationError(result.error.issues.map(toIssue));
+      throw requestValidationError(result.error);
     }
   });

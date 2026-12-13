@@ -61,7 +61,14 @@ const zodValidatorBan = {
     "Validate requests with validateRequest from @arcturus/service-runtime, so failures answer problem details (error-handling rule 7: docs/patterns/error-handling.md).",
 };
 
-const productionImportBans = { patterns: [...testCodeBans, zodValidatorBan] };
+// An OpenAPIHono built directly has no validation hook, so its failures aren't problem details.
+const zodOpenApiBan = {
+  group: ["@hono/zod-openapi"],
+  message:
+    "Build API apps with createApiApp and routes with createRoute from @arcturus/service-runtime, so validation failures answer problem details (docs/adr/0071-generate-openapi-documents-with-hono-zod-openapi.md).",
+};
+
+const productionImportBans = { patterns: [...testCodeBans, zodValidatorBan, zodOpenApiBan] };
 
 const testImportBans = {
   patterns: [
@@ -201,6 +208,13 @@ export default defineConfig({
         // validateRequest is the one place that wraps zod-validator.
         files: ["packages/service-runtime/src/errors/validate-request.ts"],
         rules: { "no-restricted-imports": ["error", { patterns: testCodeBans }] },
+      },
+      {
+        // createApiApp is the one place that builds an OpenAPIHono.
+        files: ["packages/service-runtime/src/app/api-app.ts"],
+        rules: {
+          "no-restricted-imports": ["error", { patterns: [...testCodeBans, zodValidatorBan] }],
+        },
       },
       {
         // A service's direct-db module is the one place that reaches the `db`
