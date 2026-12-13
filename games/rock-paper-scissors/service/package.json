@@ -1,0 +1,20 @@
+{
+  "name": "@arcturus/rock-paper-scissors-service",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --import @arcturus/service-runtime/telemetry src/main.ts",
+    "start": "node --import @arcturus/service-runtime/telemetry src/main.ts"
+  },
+  "dependencies": {
+    "@arcturus/game-protocol": "workspace:*",
+    "@arcturus/rock-paper-scissors-contract": "workspace:*",
+    "@arcturus/service-runtime": "workspace:*",
+    "dotenv": "^18.0.10",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@arcturus/service-testing": "workspace:*",
+    "@types/node": "^26.6.6"
+  }
+}

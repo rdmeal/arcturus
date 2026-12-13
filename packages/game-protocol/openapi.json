@@ -1,0 +1,283 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Arcturus game protocol",
+    "version": "1"
+  },
+  "components": {
+    "schemas": {
+      "GameManifest": {
+        "type": "object",
+        "properties": {
+          "protocolVersion": {
+            "type": "number",
+            "enum": [1]
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "description": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "playerCounts": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "results": {
+            "type": "object",
+            "properties": {
+              "canTie": {
+                "type": "boolean"
+              },
+              "hasScores": {
+                "type": "boolean"
+              }
+            },
+            "required": ["canTie", "hasScores"]
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GameOptionDefinition"
+            }
+          },
+          "suggestedMatchSettings": {
+            "$ref": "#/components/schemas/SuggestedMatchSettings"
+          }
+        },
+        "required": [
+          "protocolVersion",
+          "version",
+          "name",
+          "description",
+          "playerCounts",
+          "results",
+          "options"
+        ]
+      },
+      "LocalizedText": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["en"],
+        "additionalProperties": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": "Text by language tag. `en` is required."
+      },
+      "GameOptionDefinition": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/EnumOptionDefinition"
+          },
+          {
+            "$ref": "#/components/schemas/MultiEnumOptionDefinition"
+          },
+          {
+            "$ref": "#/components/schemas/IntegerOptionDefinition"
+          },
+          {
+            "$ref": "#/components/schemas/BooleanOptionDefinition"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "enum": "#/components/schemas/EnumOptionDefinition",
+            "multiEnum": "#/components/schemas/MultiEnumOptionDefinition",
+            "integer": "#/components/schemas/IntegerOptionDefinition",
+            "boolean": "#/components/schemas/BooleanOptionDefinition"
+          }
+        }
+      },
+      "EnumOptionDefinition": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-zA-Z0-9]*$"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "description": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["enum"]
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "name": {
+                  "$ref": "#/components/schemas/LocalizedText"
+                }
+              },
+              "required": ["value", "name"]
+            },
+            "minItems": 1
+          },
+          "default": {
+            "type": "string"
+          }
+        },
+        "required": ["key", "name", "description", "type", "values", "default"]
+      },
+      "MultiEnumOptionDefinition": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-zA-Z0-9]*$"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "description": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["multiEnum"]
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "name": {
+                  "$ref": "#/components/schemas/LocalizedText"
+                }
+              },
+              "required": ["value", "name"]
+            },
+            "minItems": 1
+          },
+          "default": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": ["key", "name", "description", "type", "values", "default"]
+      },
+      "IntegerOptionDefinition": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-zA-Z0-9]*$"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "description": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["integer"]
+          },
+          "minimum": {
+            "type": "integer"
+          },
+          "maximum": {
+            "type": "integer"
+          },
+          "default": {
+            "type": "integer"
+          }
+        },
+        "required": ["key", "name", "description", "type", "minimum", "maximum", "default"]
+      },
+      "BooleanOptionDefinition": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-zA-Z0-9]*$"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "description": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["boolean"]
+          },
+          "default": {
+            "type": "boolean"
+          }
+        },
+        "required": ["key", "name", "description", "type", "default"]
+      },
+      "SuggestedMatchSettings": {
+        "type": "object",
+        "properties": {
+          "decisionDeadlineSeconds": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "errorBudget": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "maximumMatchDurationSeconds": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          }
+        }
+      }
+    },
+    "parameters": {}
+  },
+  "paths": {
+    "/get-manifest": {
+      "get": {
+        "summary": "Get the game's manifest",
+        "responses": {
+          "200": {
+            "description": "The game manifest.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameManifest"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {}
+}
