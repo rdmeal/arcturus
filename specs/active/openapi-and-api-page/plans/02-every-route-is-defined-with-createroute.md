@@ -40,7 +40,7 @@ Implements [ticket 02](../tickets/02-every-route-is-defined-with-createroute.md)
     - In `problem-details.test.ts` (or a `.test-d.ts` next to it): `expectTypeOf<z.infer<typeof problemDetails>>()` equals the previous `ProblemDetails` shape, so the client type didn't move.
   - **Check:** `vp check packages/service-runtime`, then the user runs `! vp test packages/service-runtime/src/app/api-app.test.ts packages/service-runtime/src/errors/problem-details.test.ts`.
 
-- [ ] **2. Build `createServiceApp` and the health endpoints on `createApiApp`**
+- [~] **2. Build `createServiceApp` and the health endpoints on `createApiApp`**
   - **Goal:** the app every service starts from is an `OpenAPIHono`, and `/health/live` and `/health/ready` are `createRoute` values. Behaviour is unchanged, so the build stays green.
   - **Files:**
     - `packages/service-runtime/src/app/health.ts`: `liveRouteConfig` and `readyRouteConfig` via `createRoute` (method `get`, paths `/live` and `/ready`, responses `200` with a `{ status }` zod schema and, for ready, `503`), registered with `createApiApp().openapi(…)`. Keep `isReachable`, `isWorkerRunning` and the `as const` statuses, so the RPC types stay literal.
