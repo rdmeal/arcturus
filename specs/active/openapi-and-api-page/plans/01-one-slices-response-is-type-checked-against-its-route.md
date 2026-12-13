@@ -75,7 +75,8 @@ Implements [ticket 01](../tickets/01-one-slices-response-is-type-checked-against
 
 ## Notes
 
-- 2026-12-13: `@hono/zod-openapi` answers a body with a missing or non-JSON `Content-Type` with `HTTPException(415)` before zod runs, where Hono's validator threw a 400. `errorHandler` now treats that 415 like the 400, so the answer stays `400 invalid-request` as before. Step 1 adds the test `a body without a JSON content type answers 400 problem details without issues` for it.
+- 2026-12-13: `@hono/zod-openapi` answers a body with a missing or non-JSON `Content-Type` with `HTTPException(415)` before zod runs. `errorHandler` answers that 415 as `400 invalid-request` without `issues`, and step 1 tests it with `a body without a JSON content type answers 400 problem details without issues`. Corrected after review R1.2: Hono's validator didn't throw for such a body. It skipped parsing and validated `{}`, so it used to answer `400` _with_ `issues`.
+- 2026-12-13: Follow-up: error-handling rule 7 should say that a body without a JSON content type answers 400 without `issues` (ticket 02)
 - 2026-12-13: `createRoute` is re-exported from `api-app.ts` (and from there by `index.ts`), so only `api-app.ts` is exempt from the new `@hono/zod-openapi` import ban in `vite.config.ts`.
 - 2026-12-13: An `OpenAPIHono` with no `defaultHook` inherits its parent's when mounted under one. Ticket 02 may lean on this when every level becomes an `OpenAPIHono`.
 - 2026-12-13: Spike result: the check holds with `@hono/zod-openapi` 1.6.4. Removing either `@ts-expect-error` fails `vp check` with TS2322, because the handler's return must be `TypedResponse<{ id: string }, 201, "json">`. A probe (not committed) showed that a bare `new Response(…)` and `c.text(…, 201)` are rejected the same way, so there's no untyped escape hatch. ADR 0071's condition is met.
