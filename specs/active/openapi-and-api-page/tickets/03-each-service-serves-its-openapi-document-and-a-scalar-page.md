@@ -1,6 +1,6 @@
 ---
 type: ticket
-status: ready
+status: in-progress
 blocked-by: ["02"]
 scopes: [arcturus]
 ---
