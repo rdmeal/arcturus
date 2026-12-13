@@ -24,6 +24,7 @@ It also points the logger at the test output: every log record, at `debug` and a
 
 - **`config`:** the parsed `testConfig`.
 - **`client`:** a typed Hono test client for the app, which calls it in-process. The app is built from this test's deps.
+- **`app`:** the app `client` calls, for what the typed client can't do: a request to a route outside the service's `AppType`, such as `/openapi.json`, or a check of the app itself, such as `undocumentedRoutes(app)`.
 - **`network`:** the MSW server, a `Network`. One server per test file answers with the `handlers`, and rejects any request no handler matches. As each test ends, the fixture fails it if a request had no handler or a handler threw, even if the code under test caught that. A test overrides an endpoint with `network.use(...)`, and its handlers are reset when it ends. It's installed for every test, whether or not the test asks for it.
 - **`runJobs(options?)`:** runs the service's queued jobs, on this test's database, until none can run now. It fails, naming each failed job and its error, when a job throws anything other than a domain error, unless `options` has `allowFailures: true`. With `includeDelayed: true`, it first makes the jobs waiting for a later time due, such as a retry. It also fails, whatever `options` says, when the worker itself fails. It needs `database` and `createTaskList`.
 - **`worker`:** the `Worker` the app's readiness checks. It runs no jobs, because `runJobs` does. It's running until a test calls `stop()`.

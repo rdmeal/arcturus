@@ -15,6 +15,7 @@ export const test = createServiceTest({
     PORT: "0",
     DATABASE_URL: "postgres://unused@localhost/unused",
     DELIVERY_URL: "http://inbox.test/inbox/receive-message",
+    API_PAGE_ENABLED: "true",
   },
   database: "example",
   createDeps: ({ config, db, clock, worker }) => ({

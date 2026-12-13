@@ -1,6 +1,11 @@
 import type { createServiceApp } from "@arcturus/service-runtime";
+import type { Hono } from "hono";
 
-type App = Pick<ReturnType<typeof createServiceApp>, "routes" | "getOpenAPI31Document">;
+type DocumentedApp = Pick<ReturnType<typeof createServiceApp>, "routes" | "getOpenAPI31Document">;
+
+// A service's `AppType` is a plain Hono type, though every service's app is built by `createServiceApp`.
+const isDocumented = (app: Pick<Hono, "routes">): app is DocumentedApp =>
+  "getOpenAPI31Document" in app;
 
 // The API page serves these itself; they are not part of the documented API.
 const apiPagePaths = new Set(["/openapi.json", "/docs", "/docs/scalar.js"]);
@@ -13,7 +18,10 @@ const toDocumentPath = (path: string): string =>
  * `"<METHOD> <path>"`: a route mounted on a plain Hono app, not one built
  * with `createRoute`. Middleware and the API page's own routes are skipped.
  */
-export const undocumentedRoutes = (app: App): string[] => {
+export const undocumentedRoutes = (app: Pick<Hono, "routes">): string[] => {
+  if (!isDocumented(app)) {
+    throw new TypeError("undocumentedRoutes needs an app built by createServiceApp");
+  }
   const { paths = {} } = app.getOpenAPI31Document({
     openapi: "3.1.0",
     info: { title: "undocumented-routes", version: "unversioned" },

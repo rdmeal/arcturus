@@ -31,6 +31,7 @@ A service's behaviour is tested through its own API, in-process, against the rea
 4. Tests use the `test` exported by the service's `src/test/test.ts`, built with `createServiceTest({ parseConfig, testConfig, database, createDeps, createApp, createTaskList, handlers })` from `packages/service-testing`. `createDeps` builds the service's deps from the fixtures as `main.ts` builds them, with a real client for each neighbour; `createApp` and `createTaskList` take those deps; `handlers` lists every client's default MSW handlers (see [Service endpoint mocks](./service-endpoint-mock.md)). A service without a database or jobs leaves out `database` and `createTaskList`. Its `createApp` is declared as returning the service's `AppType`, so the `client` fixture knows the problem-details responses. Write every test with `test`, never `it`, and import the other test APIs (`describe`, `expect`) from `vite-plus/test`. Never rely on globals. Its fixtures are:
    - `db`: a fresh, empty database for this test, cloned from the service's migrated template and dropped afterwards;
    - `client`: the app from `createApp(deps)`, wrapped in Hono's `testClient`;
+   - `app`: the app `client` wraps, for what the typed client can't do (rule 7);
    - `network`: the MSW server, reset after the test. It is installed for every test, whether or not the test asks for it;
    - `runJobs`: runs the service's queued jobs (rule 11);
    - `worker`: the worker the app's readiness checks. It runs no jobs, because `runJobs` does, and `stop()` makes readiness answer not-ready;
@@ -41,7 +42,7 @@ A service's behaviour is tested through its own API, in-process, against the rea
 
 5. The `client` fixture builds config with the service's `parseConfig` and test values, never from env files or `process.env`. A test that needs a different setting passes it as a fixture option, so the setting shows in the test.
 6. Never use `beforeAll`, `beforeEach`, `afterEach` or `afterAll` in a test file. Lint forbids them. Write a test's data and handler overrides in its body. Setup shared by several tests is a plain function each test calls.
-7. Use `testClient` for requests, and `client`'s underlying `app.request()` only for requests the typed client can't make, such as a malformed body.
+7. Use `client` for requests, and the `app` fixture's `app.request()` only for requests the typed client can't make, such as a malformed body or a route outside the service's `AppType` (`/openapi.json`, `/docs`). Pass `app` itself only to a check of the app, such as `undocumentedRoutes(app)` from `packages/service-testing`.
 
 ### Arranging
 

@@ -75,7 +75,7 @@ Implements [ticket 03](../tickets/03-each-service-serves-its-openapi-document-an
     - `a plain Hono sub-app's routes are undocumented`
     - `a path parameter matches its documented form`
   - **Check:** `vp check packages/service-testing`, and the developer runs `! vp test packages/service-testing/src/undocumented-routes.test.ts`.
-- [ ] **4. Turn the flag on in the example service**
+- [x] **4. Turn the flag on in the example service**
   - **Goal:** the example service serves its document and page when `API_PAGE_ENABLED` is on, as it is locally, and a test guards that every route is documented.
   - **Files:**
     - `services/example/src/config.ts`: spread `...apiPageSettings` into the schema; add `readonly apiPage: Readonly<{ enabled: boolean }>` to `Config`, built in `parseConfig`.
@@ -115,3 +115,5 @@ Implements [ticket 03](../tickets/03-each-service-serves-its-openapi-document-an
 - 2026-12-13: `@scalar/api-reference` brings about 250 packages, including Vue, as runtime dependencies of `service-runtime`, only to serve its prebuilt `dist/browser/standalone.js` (4.8 MB). Its `exports` don't include that file, so `api-page.ts` resolves it next to the package's main entry.
 - 2026-12-13: Deviation: `pnpm-workspace.yaml` denies `vue-demi`'s build script in `allowBuilds`, because `strictDepBuilds` failed the install on it. Its postinstall only switches Vue 2 and 3 shims, which the prebuilt bundle doesn't need.
 - 2026-12-13: `undocumentedRoutes` takes `Pick<ReturnType<typeof createServiceApp>, "routes" | "getOpenAPI31Document">` and reads the document from the app, so the API page needn't be on. It also strips a path parameter's inline regex and `?` marker. The lint ban on plain `Hono` apps doesn't apply to test files, so its test needs no disable comment.
+- 2026-12-13: Deviation, agreed with the developer: `createServiceTest` gains an `app` fixture (the app `client` wraps), because the typed client can't reach routes outside `AppType` and `undocumentedRoutes` needs the app. The service-testing README and service-api-test rules 4 and 7 document it.
+- 2026-12-13: Deviation: `undocumentedRoutes` takes any Hono app (`Pick<Hono, "routes">`) and throws a `TypeError` when the app can't produce a document, because the `app` fixture is typed as the service's `AppType`, a plain Hono type.
