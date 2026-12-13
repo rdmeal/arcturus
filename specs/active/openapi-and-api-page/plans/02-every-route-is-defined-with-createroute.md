@@ -76,7 +76,7 @@ Implements [ticket 02](../tickets/02-every-route-is-defined-with-createroute.md)
   - **Tests:** the existing `problem-details.test.ts` cases, now through a route. Confirm the ban bites by adding `import { Hono } from "hono"` to a slice, seeing `vp check` fail, and removing it.
   - **Check:** `vp check packages/service-runtime services/example vite.config.ts`, then the user runs `! vp install` and `! vp test packages/service-runtime`.
 
-- [ ] **5. Document the new route shape**
+- [x] **5. Document the new route shape**
   - **Goal:** the patterns and guides describe `createRoute`, `app.openapi`, `createApiApp` and `problemResponses`, and nothing describes `validateRequest`.
   - **Files:**
     - `docs/patterns/vertical-slice.md`:
@@ -108,3 +108,4 @@ Implements [ticket 02](../tickets/02-every-route-is-defined-with-createroute.md)
 - 2026-12-13: Step 3 stopped on its stop condition. A route's declared problem response reaches the client through Hono's `JSONParsed`, which turns `issues?: ProblemIssue[]` into `issues?: ProblemIssue[] | undefined`. `WithProblemDetails` keeps the exact type, so `InferResponseType<…, 400 | 404>` becomes a union of the two and the `toEqualTypeOf<ProblemDetails>()` assertions fail. Making `issues` `z.optional` (not `z.exactOptional`) merges them and the example's assertions pass, but `ProblemDetails` gains `| undefined` on `issues`, which step 1's `problem-details.test-d.ts` rejects. Awaiting the developer's ruling. The slice conversions are left uncommitted.
 - 2026-12-13: Ruling (option A): `problemDetails.issues` is `z.optional`, so `ProblemDetails` has `issues?: ProblemIssue[] | undefined`, matching what a declared problem response infers, and the client's `400`/`404` types are `ProblemDetails` again. `problem-details.test-d.ts` (step 1's guard) now expects that shape. Deviation for the PR: the client type of `issues` gains `| undefined`.
 - 2026-12-13: Step 4 renamed `validate-request.ts` to `request-validation-error.ts`. The `Hono` ban sets `allowTypeImports: true`, because `packages/service-testing/src/create-service-test.ts` and `packages/service-runtime/test/serve-app.ts` import the `Hono` type. The lockfile still lists `@hono/zod-validator` until the developer runs `vp install`.
+- 2026-12-13: Step 5 also added a `linting.md` row for the `@hono/zod-openapi` ban, which plan 01 had left out.

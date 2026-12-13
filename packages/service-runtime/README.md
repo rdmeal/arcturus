@@ -24,13 +24,21 @@ After a signal, it exits with 0 when nothing is left running, or 1 if the worker
 
 ### App
 
+#### `createApiApp()` and `createRoute(config)`
+
+`createApiApp()` returns the `OpenAPIHono` app every route is registered on, with `app.openapi(routeConfig, handler)`. Its validation hook turns a request that fails a route's schemas into a 400 problem-details answer with the code `invalid-request` and an `issues` list of `{ path, code, message }`. Area routers and the service's `createApp` chain onto it too, and lint forbids building a plain `Hono` app, because its routes would be missing from the OpenAPI document. `createRoute(config)` is the library's `createRoute`, except that a request body must be `required: true`: without it a request with no body skips validation. Services import it from here, never from `@hono/zod-openapi`. How routes are written is in the [vertical slices](../../docs/patterns/vertical-slice.md) pattern.
+
+#### `problemResponses(...statuses)`
+
+Returns the `application/problem+json` responses, with the `problemDetails` schema, for the statuses a route can answer with an error: `...problemResponses(400, 404)` in a route's `responses`. They describe the route in the OpenAPI document; the client's error types come from `WithProblemDetails`.
+
 #### `createServiceApp({ db?, worker? })`
 
-Returns the Hono app every service's `createApp(deps)` starts from, and chains its routers onto. It installs, in this order:
+Returns the `createApiApp()` app every service's `createApp(deps)` starts from, and chains its routers onto. It installs, in this order:
 
 - **request logging:** one `"request completed"` line per request, with `method`, `route` (the matched route pattern, left out when nothing matched), `status` and `durationMs`. It's at `info`, or at `debug` for the health endpoints. Each request also gets its own scope for `annotate`, and when a route matched, its server span is named `<METHOD> <route>` and given `http.route`.
 - **the health endpoints:** `GET /health/live`, which always answers `{ status: "live" }`, and `GET /health/ready`. Readiness checks only the service's own database and job worker, when they are passed: it answers `503 { status: "not-ready" }` when `select 1` fails or the worker isn't running, and `{ status: "ready" }` otherwise.
-- **the error handler:** every error a route throws becomes RFC 9457 problem details, sent as `application/problem+json`. A domain error answers its category's status and is logged at `debug`; a validation failure from `validateRequest` answers 400; anything else answers a generic 500 and is logged at `error`. How handlers use it is in the [error handling](../../docs/patterns/error-handling.md) pattern.
+- **the error handler:** every error a route throws becomes RFC 9457 problem details, sent as `application/problem+json`. A domain error answers its category's status and is logged at `debug`; a request validation failure answers 400; anything else answers a generic 500 and is logged at `error`. How handlers use it is in the [error handling](../../docs/patterns/error-handling.md) pattern.
 
 Why every service starts from it is in [Build every service's app from one runtime factory](../../docs/adr/0049-build-every-services-app-from-one-runtime-factory.md).
 
@@ -39,10 +47,6 @@ Why every service starts from it is in [Build every service's app from one runti
 #### `DomainError`, `NotFoundError`, `ConflictError` and `RuleViolationError`
 
 The domain error categories, each constructed with `(code, message)`: a kebab-case code the client translates, and a message written for the client. `DomainError` is the abstract base, never thrown itself. The error handler answers them with 404, 409 and 422. A thrown domain error rolls back any open transaction.
-
-#### `validateRequest(target, schema)`
-
-Validates a request's `json`, `query` or other target against a zod schema, as Hono middleware, so `c.req.valid(target)` gives the parsed input. A failure answers 400 problem details with the code `invalid-request` and an `issues` list of `{ path, code, message }`. Services use it in place of `zValidator` from `@hono/zod-validator`.
 
 #### `ProblemDetails`, `ProblemIssue` and `WithProblemDetails<App>`
 

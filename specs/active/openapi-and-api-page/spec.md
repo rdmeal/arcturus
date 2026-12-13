@@ -68,8 +68,9 @@ Response type-checking can't be shown through HTTP. The spike proves it with a t
 
 These were left open when the generator was chosen. They are small and easy to reverse, so they're settled when the work is planned:
 
-- Do routes declare the shared problem-details responses (`400`, `404`, `409` and so on) from one schema in `service-runtime`?
 - Does `/health/*` appear in the document?
 - What are the paths of the document and the page, such as `/openapi.json` and `/docs`?
 - Do those two routes appear in the service's RPC `AppType`?
 - What is the config flag called, and is it a shared setting from `service-runtime`, as the log settings are?
+
+The question whether routes declare shared problem-details responses is settled in [vertical-slice rule 8](../../../docs/patterns/vertical-slice.md): they spread `problemResponses` from `service-runtime`.
