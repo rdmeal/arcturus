@@ -5,6 +5,7 @@ import type { AppType } from "../app.ts";
 import { gameServiceHandlers } from "../clients/game-service/game-service.handlers.ts";
 import { createGameServiceClient } from "../clients/game-service/game-service.ts";
 import { parseConfig } from "../config.ts";
+import { createManifestCache } from "../game-catalogue/list-games/manifest-cache.ts";
 
 const testOperatorConfig = JSON.stringify({
   games: ["alpha", "beta", "gamma"].map((id) => ({
@@ -31,6 +32,7 @@ export const test = createServiceTest({
     db,
     clock,
     gameService: createGameServiceClient(),
+    manifestCache: createManifestCache(),
   }),
   createApp: (deps): AppType => createApp(deps),
   handlers: gameServiceHandlers,

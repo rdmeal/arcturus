@@ -3,7 +3,6 @@ import { log } from "@arcturus/service-runtime";
 import type { Deps } from "../../app.ts";
 import { supportedProtocolMajor } from "../../clients/game-service/game-service.ts";
 import type { ManifestFetch } from "../../clients/game-service/game-service.ts";
-import type { ManifestCache } from "./manifest-cache.ts";
 import { selectStoredManifests, upsertGameManifests } from "./queries.ts";
 import type { ListGamesOutput } from "./schemas.ts";
 
@@ -35,7 +34,7 @@ const logUnavailable = (
 };
 
 export const listGames = async (
-  deps: Pick<Deps, "config" | "db" | "clock" | "gameService"> & { manifestCache: ManifestCache },
+  deps: Pick<Deps, "config" | "db" | "clock" | "gameService" | "manifestCache">,
 ): Promise<ListGamesOutput> => {
   const now = deps.clock.now();
   const results = await Promise.all(
