@@ -169,7 +169,7 @@ Implements [ticket 02](../tickets/02-the-runner-lists-games-from-the-operator-co
 - [x] A good manifest is stored, so a later failed fetch still leaves the last good copy for later tickets to use: proven by "keeps the last good manifest when a later fetch fails" in `services/tournament-runner/src/game-catalogue/list-games/list-games.test.ts`
 - [x] The runner fails to start with a message naming the position of a JSONC syntax error, or the field of an invalid value: proven by "names the line and column of a JSONC syntax error" and "names the field of an invalid value" in `services/tournament-runner/src/config.test.ts`
 - [x] A house agent whose player secret variable is missing from the environment stops the runner from starting: proven by "rejects a house agent whose player secret variable is missing" in `services/tournament-runner/src/config.test.ts`
-- [~] The runner starts straight after a clone with the committed development config: proven by "loads the committed development config" in `services/tournament-runner/src/config.test.ts`, and by the developer starting it with `vp run --filter @arcturus/tournament-runner dev` once it reads the operator config
+- [x] The runner starts straight after a clone with the committed development config: proven by "loads the committed development config" in `services/tournament-runner/src/config.test.ts`, and by the developer starting it with `vp run --filter @arcturus/tournament-runner dev` once it reads the operator config
 
 ## Notes
 
