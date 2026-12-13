@@ -237,6 +237,19 @@ importers:
         specifier: ^26.6.6
         version: 26.6.6
 
+  packages/migrations:
+    dependencies:
+      dotenv:
+        specifier: ^18.0.10
+        version: 18.0.10
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.6
+        version: 26.6.6
+      graphile-migrate:
+        specifier: ^1.4.1
+        version: 1.4.1
+
   packages/service-runtime:
     dependencies:
       '@hono/node-server':
@@ -382,17 +395,10 @@ importers:
         version: 8.23.1
 
   packages/workspace:
-    dependencies:
-      dotenv:
-        specifier: ^18.0.10
-        version: 18.0.10
     devDependencies:
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6
-      graphile-migrate:
-        specifier: ^1.4.1
-        version: 1.4.1
 
   services/example:
     dependencies:
@@ -409,12 +415,12 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@arcturus/migrations':
+        specifier: workspace:*
+        version: link:../../packages/migrations
       '@arcturus/service-testing':
         specifier: workspace:*
         version: link:../../packages/service-testing
-      '@arcturus/workspace':
-        specifier: workspace:*
-        version: link:../../packages/workspace
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6
@@ -443,12 +449,12 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@arcturus/migrations':
+        specifier: workspace:*
+        version: link:../../packages/migrations
       '@arcturus/service-testing':
         specifier: workspace:*
         version: link:../../packages/service-testing
-      '@arcturus/workspace':
-        specifier: workspace:*
-        version: link:../../packages/workspace
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6

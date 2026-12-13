@@ -1,0 +1,15 @@
+{
+  "name": "@arcturus/migrations",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "graphile-migrate": "^1.4.1"
+  }
+}

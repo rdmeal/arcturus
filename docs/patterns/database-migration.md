@@ -22,7 +22,7 @@ Each service's schema is built by plain SQL migrations, managed with Graphile Mi
 
 ### Layout and scripts
 
-1. The configuration is a typed `gmrc.ts` at the service package's root that exports `migrationSettings(import.meta.dirname)` from `@arcturus/workspace` (`satisfies Settings` from `graphile-migrate`), loaded by a one-line `.gmrc.cjs` beside it, because Graphile Migrate only loads `.gmrc`, `.gmrc.js` or `.gmrc.cjs`. Migrations live in `migrations/`: `current.sql` holds the migration being written, and `committed/` holds finished migrations. A new service with a database takes its scripts and configuration from the exemplar, and adds its role, database and shadow database to `infra/postgres/init/01-service-databases.sql`.
+1. The configuration is a typed `gmrc.ts` at the service package's root that exports `migrationSettings(import.meta.dirname)` from `@arcturus/migrations` (`satisfies Settings` from `graphile-migrate`), loaded by a one-line `.gmrc.cjs` beside it, because Graphile Migrate only loads `.gmrc`, `.gmrc.js` or `.gmrc.cjs`. Migrations live in `migrations/`: `current.sql` holds the migration being written, and `committed/` holds finished migrations. A new service with a database takes its scripts and configuration from the exemplar, and adds its role, database and shadow database to `infra/postgres/init/01-service-databases.sql`.
 2. `migrationSettings` loads the service's `.env` and `.env.development` with dotenv, in the same order as the service's config module (see [Service composition root](./service-composition-root.md)), so the scripts run `graphile-migrate` directly. The service's `package.json` has these scripts:
    - `dev` runs `graphile-migrate migrate` before starting the service, so the database is always up to date with the committed migrations;
    - `db:watch` runs `graphile-migrate watch`, which re-applies `current.sql` on every save;
@@ -65,7 +65,7 @@ Each service's schema is built by plain SQL migrations, managed with Graphile Mi
 ## Exemplar
 
 - `services/example/migrations/committed/000001-create-the-messages-table.sql`: a first migration, with its undo section and the naming rules. It predates the SQL check, so its undo section has no suppression block and its `create table` has no `if not exists` (rule 11). It can't be changed (rule 12).
-- `services/example/gmrc.ts` and `.gmrc.cjs`: the service's call to the shared helper and the loader. The helper, `packages/workspace/src/migration-settings.ts`, holds the env files loaded in the service's order and the shadow-only `schema.sql` dump. The scripts are in `services/example/package.json`.
+- `services/example/gmrc.ts` and `.gmrc.cjs`: the service's call to the shared helper and the loader. The helper, `packages/migrations/src/migration-settings.ts`, holds the env files loaded in the service's order and the shadow-only `schema.sql` dump. The scripts are in `services/example/package.json`.
 
 ## Related
 
