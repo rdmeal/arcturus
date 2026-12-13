@@ -71,7 +71,7 @@ Implements [ticket 02](../tickets/02-the-runner-lists-games-from-the-operator-co
   - **Tests:** none new; the helper is configuration. The check proves Graphile Migrate still loads it.
   - **Check:** `vp check packages/workspace services/example docs/patterns/database-migration.md`, then the developer runs `! vp run --filter @arcturus/example-service db:reset` with the stack up, and `schema.sql` is unchanged.
 
-- [ ] **2. Scaffold the tournament runner service**
+- [~] **2. Scaffold the tournament runner service**
   - **Goal:** `services/tournament-runner` starts on port 3000 against its own database and answers its health endpoints, with a config of environment settings only. The build stays green.
   - **Files:**
     - `infra/postgres/init/01-service-databases.sql`: a `tournament_runner` role, a `tournament_runner` database and a `tournament_runner_shadow` database, in the example's form.
@@ -87,7 +87,20 @@ Implements [ticket 02](../tickets/02-the-runner-lists-games-from-the-operator-co
   - **Tests:** `src/health.test.ts`: "reports healthy" and "reports ready when its database is up", following the example's health tests.
   - **Check:** `vp check services/tournament-runner infra`, then the developer runs `! vp test services/tournament-runner` and, after re-running the init script, `! vp run --filter @arcturus/tournament-runner dev` to see it start.
 
-- [ ] **3. Load the operator config**
+- [ ] **3. Move the migration settings into their own package**
+  - **Goal:** a prefactor with no change in behaviour: `migrationSettings` moves from `@arcturus/workspace` to a new `@arcturus/migrations` package, because `workspace` holds facts about the workspace's layout and `service-runtime` holds only what runs inside a service. The build stays green.
+  - **Files:**
+    - `packages/migrations/` (new, `@arcturus/migrations`): `package.json` (with `dotenv`, and `graphile-migrate` for types only, at the versions `packages/workspace` has now), `tsconfig.json`, `src/index.ts` exporting `migrationSettings`, `src/migration-settings.ts` moved unchanged from `packages/workspace/src/`, and a `README.md` whose purpose is how a service's database is migrated.
+    - `packages/workspace/`: drop the export, the file and the two dependencies; the README's opening line goes back to facts about the layout only.
+    - `services/example/` and `services/tournament-runner/`: `gmrc.ts` imports from `@arcturus/migrations`; `package.json` swaps the `@arcturus/workspace` devDependency for `@arcturus/migrations`.
+    - `pnpm-lock.yaml`: the importers to match.
+    - `docs/patterns/database-migration.md`: rule 1 and the Exemplar name `@arcturus/migrations` and `packages/migrations/src/migration-settings.ts`.
+    - `docs/develop/codebase.md`: only if it lists the packages in `packages/`.
+  - **Read first:** `packages/workspace/README.md`, `packages/workspace/package.json`, `packages/workspace/tsconfig.json`, [Writing docs](../../../../docs/develop/writing-docs.md#package-readmes).
+  - **Tests:** none new.
+  - **Check:** `vp check packages/migrations packages/workspace services/example services/tournament-runner`, `vp fmt --check docs`, and `node -e 'console.log(JSON.stringify(require("./services/example/.gmrc.cjs")))'` unchanged from before the move; the developer runs `! vp install`.
+
+- [ ] **4. Load the operator config**
   - **Goal:** the runner reads, validates and resolves the operator config at startup, and fails with a message naming the position of a syntax error or the field of an invalid value. The build stays green.
   - **Files:**
     - `services/tournament-runner/package.json`: add `jsonc-parser`, through the checks of ADR 0020 (check its docs with context7 first).
@@ -107,7 +120,7 @@ Implements [ticket 02](../tickets/02-the-runner-lists-games-from-the-operator-co
     - "loads the committed development config" (calls `loadConfig()`)
   - **Check:** `vp check services/tournament-runner`, then the developer runs `! vp test services/tournament-runner/src/config.test.ts`.
 
-- [ ] **4. Fake game services with the protocol package**
+- [ ] **5. Fake game services with the protocol package**
   - **Goal:** the runner has a game service client whose manifest fetch is faked in every test from the game protocol package's schemas. The build stays green.
   - **Files:**
     - `src/clients/game-service/game-service.ts`: `createGameServiceClient()` with `getManifest(gameUrl: string): Promise<ManifestFetch>`, where `ManifestFetch` is `{ kind: "fetched"; manifest: GameManifest } | { kind: "unsupported-major"; major: number } | { kind: "invalid"; issues } | { kind: "unreachable"; error }`. It calls `getManifestRouteConfig`'s path with a timeout of about 5 seconds, reads the major with `protocolMajor` first, then parses with `gameManifest`. A non-2xx status is `unreachable`.
@@ -117,10 +130,10 @@ Implements [ticket 02](../tickets/02-the-runner-lists-games-from-the-operator-co
     - `docs/patterns/service-endpoint-mock.md`: rule 4 amended for an endpoint with no request body (the function receives the request URL, and the recorder holds URLs); the Exemplar's protocol-endpoint line names these files.
   - **Read first:** [service-endpoint-mock](../../../../docs/patterns/service-endpoint-mock.md), [service-test-data](../../../../docs/patterns/service-test-data.md), the [pattern skill](../../../../.claude/skills/pattern/SKILL.md) for changing a pattern doc, `services/example/src/clients/inbox/inbox.ts` and `inbox.handlers.ts`, `packages/game-protocol/src/index.ts`.
   - **Establishes:** [service-endpoint-mock](../../../../docs/patterns/service-endpoint-mock.md) rules 10 and 11 (protocol endpoints).
-  - **Tests:** none of its own: the client is tested through the API in step 5. The factory's own parse makes a drifting default fail every test.
+  - **Tests:** none of its own: the client is tested through the API in step 6. The factory's own parse makes a drifting default fail every test.
   - **Check:** `vp check services/tournament-runner docs/patterns/service-endpoint-mock.md`, then the developer runs `! vp test services/tournament-runner`.
 
-- [ ] **5. List games with their availability**
+- [ ] **6. List games with their availability**
   - **Goal:** `GET /games/list-games` returns every game in the operator config with its ID, name, description and availability, stores each good manifest, caches fetches for 30 seconds and logs why a game is unavailable. The build stays green.
   - **Files:**
     - `migrations/current.sql`: an idempotent `game_manifest` table (`game_id text primary key`, `manifest jsonb not null`, `fetched_at timestamptz not null`). The developer commits it with `db:commit` as the last step before the PR, as the database-migration pattern says.
@@ -138,7 +151,7 @@ Implements [ticket 02](../tickets/02-the-runner-lists-games-from-the-operator-co
     - "answers from the cache until its time-to-live passes"
   - **Check:** `vp check services/tournament-runner`, then the developer runs `! vp test services/tournament-runner`.
 
-- [ ] **6. Document the tournament runner**
+- [ ] **7. Document the tournament runner**
   - **Goal:** contributors and operators can find the runner and write an operator config. The build stays green.
   - **Files:**
     - `docs/develop/codebase.md`: add the runner where services are listed.
@@ -149,7 +162,7 @@ Implements [ticket 02](../tickets/02-the-runner-lists-games-from-the-operator-co
   - **Tests:** none.
   - **Check:** `vp fmt --check docs services/tournament-runner/README.md`.
 
-**7. Acceptance criteria**, checked at the test boundary:
+**8. Acceptance criteria**, checked at the test boundary:
 
 - [ ] A list-games query returns each game in the operator config with its ID, its name and description from the manifest, and whether it is available: proven by "lists each game in the operator config with its name and description" in `services/tournament-runner/src/games/list-games/list-games.test.ts`
 - [ ] A game whose manifest can't be fetched, is invalid, or declares an unsupported major is listed as unavailable, and the reason is logged: proven by the three "lists a game … as unavailable, and logs why" tests in `services/tournament-runner/src/games/list-games/list-games.test.ts`
@@ -161,3 +174,5 @@ Implements [ticket 02](../tickets/02-the-runner-lists-games-from-the-operator-co
 ## Notes
 
 - 2026-12-13: Step 1 also adds `@arcturus/workspace` as a devDependency of the example service, which its `gmrc.ts` now imports; the runner in step 2 needs the same. The lockfile was edited by hand because `vp install` can't run in the sandbox: the developer's `vp install` confirms it.
+- 2026-12-13: Step 3 added, and later steps renumbered: the developer decided `migrationSettings` doesn't belong in `@arcturus/workspace` (facts about the layout) or `@arcturus/service-runtime` (only what runs inside a service, kept from growing into a god package), so it moves to a new `@arcturus/migrations`.
+- 2026-12-13: Step 2's `.env.development` was written by the developer (the sandbox can't write env files), and already sets `OPERATOR_CONFIG_PATH=operator-config.development.jsonc` for step 4. Any later change to it goes to the developer as a command to run.

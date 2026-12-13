@@ -21,3 +21,16 @@ where not exists (select from pg_database where datname = 'example_shadow') \gex
 -- As `graphile-migrate reset` does when it recreates a database.
 revoke all on database example from public;
 revoke all on database example_shadow from public;
+
+-- Tournament runner
+select 'create role tournament_runner with login password ''tournament_runner'''
+where not exists (select from pg_roles where rolname = 'tournament_runner') \gexec
+
+select 'create database tournament_runner owner tournament_runner'
+where not exists (select from pg_database where datname = 'tournament_runner') \gexec
+
+select 'create database tournament_runner_shadow owner tournament_runner'
+where not exists (select from pg_database where datname = 'tournament_runner_shadow') \gexec
+
+revoke all on database tournament_runner from public;
+revoke all on database tournament_runner_shadow from public;

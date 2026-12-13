@@ -428,6 +428,34 @@ importers:
         specifier: ^3.0.7
         version: 3.0.7(@types/node@26.6.6)(supports-color@7.2.0)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(yaml@2.9.1))
 
+  services/tournament-runner:
+    dependencies:
+      '@arcturus/service-runtime':
+        specifier: workspace:*
+        version: link:../../packages/service-runtime
+      dotenv:
+        specifier: ^18.0.10
+        version: 18.0.10
+      hono:
+        specifier: ^4.13.18
+        version: 4.13.18
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@arcturus/service-testing':
+        specifier: workspace:*
+        version: link:../../packages/service-testing
+      '@arcturus/workspace':
+        specifier: workspace:*
+        version: link:../../packages/workspace
+      '@types/node':
+        specifier: ^26.6.6
+        version: 26.6.6
+      graphile-migrate:
+        specifier: ^1.4.1
+        version: 1.4.1
+
   tools/lint-rules:
     dependencies:
       vite-plus:
