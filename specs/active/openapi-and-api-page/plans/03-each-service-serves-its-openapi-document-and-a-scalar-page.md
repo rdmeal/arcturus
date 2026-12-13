@@ -47,7 +47,7 @@ Implements [ticket 03](../tickets/03-each-service-serves-its-openapi-document-an
     - `setting API_PAGE_ENABLED to true turns the API page on`
     - `an API_PAGE_ENABLED that isn't a boolean is a ConfigError naming it`
   - **Check:** `vp check packages/service-runtime`, and the developer runs `! vp test packages/service-runtime/src/settings.test.ts`.
-- [ ] **2. Serve the document and the Scalar page from `createServiceApp` when the flag is on**
+- [~] **2. Serve the document and the Scalar page from `createServiceApp` when the flag is on**
   - **Goal:** with `apiPage.enabled`, every service's app serves `/openapi.json`, `/docs` and `/docs/scalar.js`; without it, none exists. No service passes the option yet, so behaviour is unchanged.
   - **Files:**
     - `packages/service-runtime/package.json`: add `@scalar/hono-api-reference` and `@scalar/api-reference`. The developer runs `vp install`, which applies the age gate. Check with context7 that the middleware's options are still `url`, `cdn`, `withDefaultFonts` and `pageTitle`, and find the bundle's path in the installed package. If its `exports` don't allow resolving `dist/browser/standalone.js`, resolve the package folder and join the path.
@@ -101,11 +101,16 @@ Implements [ticket 03](../tickets/03-each-service-serves-its-openapi-document-an
 **6. Acceptance criteria**, checked at the test boundary:
 
 - [ ] With the flag on, the document is served and lists every one of the example service's routes, with their request and response schemas: proven by `the document lists every route the service serves` and `the document carries a route's request and response schemas` in `services/example/src/api-page.test.ts`
-- [ ] With the flag on, the page is served, and every asset it loads is served by the service itself: proven by `the page is served and loads the service's document` in `services/example/src/api-page.test.ts`, and `every script the page loads is served by the service` and `the page loads nothing from another origin` in `packages/service-runtime/src/app/service-app.test.ts`
-- [ ] With the flag off, which is the default, requests for the document and the page answer `404`: proven by `with the API page off, the document and the page answer 404` in `packages/service-runtime/src/app/service-app.test.ts`, and `the API page is off when API_PAGE_ENABLED is missing` in `packages/service-runtime/src/settings.test.ts`
+- [ ] With the flag on, the page is served, and every asset it loads is served by the service itself: proven by `the page is served and loads the service's document` in `services/example/src/api-page.test.ts`, and `every script the page loads is served by the service` and `the page loads nothing from another origin` in `packages/service-runtime/src/app/api-page.test.ts`
+- [ ] With the flag off, which is the default, requests for the document and the page answer `404`: proven by `with the API page off, the document and the page answer 404` in `packages/service-runtime/src/app/api-page.test.ts`, and `the API page is off when API_PAGE_ENABLED is missing` in `packages/service-runtime/src/settings.test.ts`
 - [ ] A test fails when a route is missing from the document: proven by `a plain Hono sub-app's routes are undocumented` in `packages/service-testing/src/undocumented-routes.test.ts`, guarding the example service through `the document lists every route the service serves`
 - [ ] The flag is read only in the config module, with no special case for the environment, and it is on in the example service's `.env.development`: `services/example/src/config.ts` reads it through `apiPageSettings`, and the developer confirms the line is in `.env.development`
 - [ ] The tech stack guide lists Scalar, linking the ADR: `docs/develop/tech-stack.md`
 - [ ] The decisions on the open questions are recorded where a contributor will find them: `docs/patterns/service-composition-root.md` and `packages/service-runtime/README.md`
 
 ## Notes
+
+- 2026-12-13: Step 2's tests are in `packages/service-runtime/src/app/api-page.test.ts`, not `service-app.test.ts`, which would pass the lint limit of 10 imports. The acceptance criteria point at the new file.
+- 2026-12-13: Scalar 1.87 deprecates `withDefaultFonts` (it loads no web fonts any more), so it isn't passed. It defaults `telemetry` to true and shows developer tools on localhost, both calling Scalar's servers, so the page passes `telemetry: false` and `showDeveloperTools: "never"`. The bundle can still reach Scalar's servers from features the developer uses, such as sharing a document; the tests prove only that the page loads nothing from another origin.
+- 2026-12-13: `@scalar/api-reference` brings about 250 packages, including Vue, as runtime dependencies of `service-runtime`, only to serve its prebuilt `dist/browser/standalone.js` (4.8 MB). Its `exports` don't include that file, so `api-page.ts` resolves it next to the package's main entry.
+- 2026-12-13: Deviation: `pnpm-workspace.yaml` denies `vue-demi`'s build script in `allowBuilds`, because `strictDepBuilds` failed the install on it. Its postinstall only switches Vue 2 and 3 shims, which the prebuilt bundle doesn't need.

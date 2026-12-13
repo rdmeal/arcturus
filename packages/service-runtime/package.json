@@ -20,6 +20,8 @@
     "@opentelemetry/resources": "^3.1.1",
     "@opentelemetry/sdk-node": "^0.301.2",
     "@opentelemetry/semantic-conventions": "^1.45.0",
+    "@scalar/api-reference": "^1.87.0",
+    "@scalar/hono-api-reference": "^0.12.30",
     "graphile-worker": "^0.18.0",
     "hono": "^4.13.18",
     "pg": "^8.23.1",
