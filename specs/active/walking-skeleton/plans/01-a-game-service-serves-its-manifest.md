@@ -119,8 +119,8 @@ Implements [ticket 01](../tickets/01-a-game-service-serves-its-manifest.md), par
   - **Tests:** `games/rock-paper-scissors/service/src/health.test.ts`: `the service is live` and `the service is ready`, mirroring `services/example/src/health.test.ts` without the database checks.
   - **Check:** `vp check games/rock-paper-scissors/service` and `vp test games/rock-paper-scissors/service` (run by the user)
 
-- [ ] **5. Serve the manifest from get-manifest**
-  - **Goal:** `GET /get-manifest` answers rock-paper-scissors' manifest, registered from the game protocol's `getManifestRoute`.
+- [x] **5. Serve the manifest from get-manifest**
+  - **Goal:** `GET /get-manifest` answers rock-paper-scissors' manifest, registered from the game protocol's `getManifestRouteConfig`.
   - **Files:**
     - `games/rock-paper-scissors/service/src/get-manifest/manifest.ts`: `manifest`, of type `GameManifest`, with these values:
       - `protocolVersion: 1` and `version` `"0.1.0"`;
@@ -128,7 +128,7 @@ Implements [ticket 01](../tickets/01-a-game-service-serves-its-manifest.md), par
       - `playerCounts: [2]`, and `results: { canTie: true, hasScores: true }`;
       - one integer option keyed `gameOptionKey.enum.rounds`, with an `en` name and description, `minimum: 1`, `maximum: 99` and `default: 3`;
       - no `suggestedMatchSettings`.
-    - `games/rock-paper-scissors/service/src/get-manifest/route.ts`: `getManifest(deps)`, which is `createApiApp().openapi(getManifestRoute, (c) => c.json(gameManifest.parse(manifest), 200))`.
+    - `games/rock-paper-scissors/service/src/get-manifest/route.ts`: `getManifestRoute()`, which is `createApiApp().openapi(getManifestRouteConfig, (c) => c.json(gameManifest.parse(manifest), 200))`.
     - `games/rock-paper-scissors/service/src/app.ts`: route the slice at the root, so it's served at `/get-manifest`.
     - `games/rock-paper-scissors/service/src/api-page.test.ts`: `the document lists every route the service serves` (`/get-manifest` and the health routes, with `undocumentedRoutes` empty), modelled on the example service's.
   - **Read first:** [vertical-slice](../../../../docs/patterns/vertical-slice.md) (the flat-service rules), [service-api-test](../../../../docs/patterns/service-api-test.md); `services/example/src/messaging/get-message/route.ts` and `services/example/src/api-page.test.ts`.
@@ -158,3 +158,6 @@ Implements [ticket 01](../tickets/01-a-game-service-serves-its-manifest.md), par
 - [ ] The codebase guide lists the game protocol package, rock-paper-scissors' contract package and its game service: proven by step 6's change to `docs/develop/codebase.md`, checked by reading it.
 
 ## Notes
+
+- 2026-12-13: Step 5 renamed the protocol's route export from `getManifestRoute` to `getManifestRouteConfig` (protocol-package rule 3 changed to match, agreed with the developer), so the slice's factory can be `getManifestRoute` as vertical-slice rule 4 names it. Step 2 still shows the old name. Vertical-slice rule 8 gained a sub-rule for slices that implement a protocol endpoint, and its Exemplar now names the flat variant.
+- 2026-12-13: Step 5's `getManifestRoute()` takes no `deps`, because an unused parameter fails lint.

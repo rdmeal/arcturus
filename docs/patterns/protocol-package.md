@@ -21,7 +21,7 @@ Whenever a protocol between Arcturus and code from other repositories is written
 
 1. Each protocol has one package, `packages/<protocol>` (`@arcturus/<protocol>`), holding the schemas and route values of both sides. It holds no handlers and no app, and never depends on `@arcturus/service-runtime`, so it can be published without pulling in the services' runtime.
 2. It imports `createRoute` and `OpenAPIHono` from `@hono/zod-openapi`, which lint allows only in protocol packages. A route with a request body sets `required: true` on it, as the runtime's own `createRoute` requires of services.
-3. Each route is named after its endpoint, such as `getManifestRoute` for `get-manifest`, and the package exports every route by name and in one list, `<protocol>Routes`. Its paths follow the services' task-based style.
+3. Each route is named `<endpoint>RouteConfig`, such as `getManifestRouteConfig` for `get-manifest`, the name a service's slice gives its own route value, so the slice that implements it can still name its route factory `<endpoint>Route`. The package exports every route by name and in one list, `<protocol>Routes`. Its paths follow the services' task-based style.
 4. A schema both sides parse is exported with its inferred type. A rule that OpenAPI can't express, such as a default lying within its bounds, stays in the schema as a refinement, and the protocol's author guide states it, because the document leaves it out.
 5. `src/document.ts` exports `<protocol>Document()`, which registers every route in the list on a bare `OpenAPIHono`'s registry and returns an OpenAPI 3.1 document. Its `info.version` is the protocol's major version.
 6. The document is committed as `openapi.json` at the package root and written only by the package's `generate` script. Nobody edits it by hand, and after changing a schema or route you run the script and commit the result with the change.
@@ -30,7 +30,7 @@ Whenever a protocol between Arcturus and code from other repositories is written
 
 ## Exemplar
 
-`packages/game-protocol`: `getManifestRoute` in `src/get-manifest.ts` (a route), `gameProtocolRoutes` in `src/routes.ts` (the list), `gameProtocolDocument` in `src/document.ts` with `src/generate.ts` (the document and its script), and `src/document.test.ts` (the staleness and route-list tests).
+`packages/game-protocol`: `getManifestRouteConfig` in `src/get-manifest.ts` (a route), `gameProtocolRoutes` in `src/routes.ts` (the list), `gameProtocolDocument` in `src/document.ts` with `src/generate.ts` (the document and its script), and `src/document.test.ts` (the staleness and route-list tests).
 
 ## Related
 

@@ -8,7 +8,7 @@ The game protocol, the published contract between a game service and the platfor
 - **`gameOptionDefinition`**, and **`GameOptionDefinition`:** one game option in a manifest, as [Define game options as an ordered list of typed definitions with required defaults](../../docs/adr/0083-define-game-options-as-ordered-typed-definitions.md) defines it.
 - **`localizedText`** and **`suggestedMatchSettings`**, with their types: parts of the manifest.
 - **`protocolMajor`:** reads only a manifest's `protocolVersion`, as any positive integer, so a manifest for another major can be told apart from an invalid one.
-- **`getManifestRoute`:** `GET /get-manifest`, which answers the game's manifest. A game service registers it with `app.openapi`.
+- **`getManifestRouteConfig`:** `GET /get-manifest`, which answers the game's manifest. A game service registers it with `app.openapi`.
 - **`gameProtocolRoutes`:** every route above, in one list.
 - **`gameProtocolDocument()`:** the protocol's OpenAPI 3.1 document, generated from `gameProtocolRoutes`.
 

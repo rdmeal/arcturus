@@ -1,5 +1,5 @@
 export { gameProtocolDocument } from "./document.ts";
-export { getManifestRoute } from "./get-manifest.ts";
+export { getManifestRouteConfig } from "./get-manifest.ts";
 export {
   gameManifest,
   type GameManifest,

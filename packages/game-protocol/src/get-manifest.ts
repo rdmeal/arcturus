@@ -4,7 +4,7 @@ import { gameManifest } from "./manifest.ts";
 
 const ok = 200;
 
-export const getManifestRoute = createRoute({
+export const getManifestRouteConfig = createRoute({
   method: "get",
   path: "/get-manifest",
   summary: "Get the game's manifest",
