@@ -62,16 +62,17 @@ const zodOpenApiBan = {
 };
 
 // A plain Hono app has no openapi method, so its routes would be missing from the OpenAPI document.
-const honoAppBan = {
-  name: "hono",
+// Each of these entry points exports its own plain Hono.
+const honoAppBans = ["hono", "hono/tiny", "hono/quick", "hono/hono-base"].map((name) => ({
+  name,
   importNames: ["Hono"],
   allowTypeImports: true,
   message:
     "Build apps with createApiApp from @arcturus/service-runtime, so every route reaches the OpenAPI document (vertical-slice rule 8: docs/patterns/vertical-slice.md).",
-};
+}));
 
 const productionImportBans = {
-  paths: [honoAppBan],
+  paths: honoAppBans,
   patterns: [...testCodeBans, zodOpenApiBan],
 };
 
@@ -213,7 +214,7 @@ export default defineConfig({
         // createApiApp is the one place that builds an OpenAPIHono.
         files: ["packages/service-runtime/src/app/api-app.ts"],
         rules: {
-          "no-restricted-imports": ["error", { paths: [honoAppBan], patterns: testCodeBans }],
+          "no-restricted-imports": ["error", { paths: honoAppBans, patterns: testCodeBans }],
         },
       },
       {
