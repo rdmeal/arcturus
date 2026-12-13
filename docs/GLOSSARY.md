@@ -44,6 +44,13 @@ A game service or agent maintained in the Arcturus repository and shipped with i
 **Game protocol**:
 The published HTTP contract between a game service and the platform: how matches are started, how decision requests are sent through the player gateway, and how results are reported. Any service that implements it is a game service, whichever repository it comes from.
 
+**Game contract**:
+The part of a game's interface that is specific to it: its decisions, the shapes of the state, history and actions in its decision requests, and what its game options and seats mean. Each game documents its own. Not to be confused with **Game protocol**, which is the same for every game, or with **Game rules**, which it expresses.
+_Avoid_: game API
+
+**Game rules**:
+How a game is played, in human terms: what players choose, how a match is won, scored and tied, and what happens when a player fails. Each game documents its own. Its **game contract** expresses them as decision requests and actions.
+
 **Player protocol**:
 The published HTTP contract between the player gateway and players: how decision requests are delivered and actions returned. Anything that implements it can be registered as a player.
 
@@ -60,7 +67,7 @@ One play-through of a game between players, always part of a tournament. The low
 A competition in one game, run as one or more stages of matches between entrants, that produces standings. A quick one-off test is a tournament with a single match.
 
 **Entrant**:
-A player's entry in one tournament. Not to be confused with **Player**: the same player may enter many tournaments.
+A player's entry in one tournament. Not to be confused with **Player**: the same player may enter many tournaments, and may enter one tournament more than once, so that it can play itself.
 
 **Seat**:
 A position in one match, such as the first or second, occupied by an entrant. The same player can occupy two seats in a match, for example when a house agent plays itself.
@@ -137,7 +144,7 @@ A page a game service may serve that shows one finished match, embedded by the w
 ### Players
 
 **Player**:
-A decision-maker registered with Arcturus to take part in matches, reached at its own endpoint. Either an agent or a human player. A player is an endpoint, not a service: one service can host many players.
+A decision-maker registered with Arcturus to take part in matches, reached at its own endpoint, that plays one game. Either an agent or a human player. A player is an endpoint, not a service: one service can host many players, for one game or several.
 
 **Player secret**:
 A secret the tournament runner issues for one player when it is registered. The player gateway signs every decision request to that player with it, and the player presents it when it replies later.

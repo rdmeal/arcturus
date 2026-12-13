@@ -10,21 +10,23 @@ Where code lives in this repository, and what may import what. How the running p
 
 Every package has its own `package.json` and declares everything it imports ([Organise the repository as pnpm package-based workspaces](../adr/0016-organise-the-repository-as-pnpm-workspaces.md)). Every package also has a `README.md`; what it holds is in [Writing docs](./writing-docs.md#package-readmes).
 
-| Folder                 | What it holds                                                   |
-| ---------------------- | --------------------------------------------------------------- |
-| `apps/web`             | The web frontend                                                |
-| `services/<service>`   | A platform service: the tournament runner or the player gateway |
-| `packages/<name>`      | Shared libraries that services, games and tools import          |
-| `games/<game>/service` | A core game's game service                                      |
-| `games/<game>/agents`  | One service hosting all of that game's core agents              |
-| `tools/<name>`         | Repo tooling: CI helpers, repo checks, lint rules, generators   |
-| `infra/`               | Files local infrastructure mounts, such as Postgres init SQL    |
+| Folder                  | What it holds                                                                                                                                                                               |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/web`              | The web frontend                                                                                                                                                                            |
+| `services/<service>`    | A platform service: the tournament runner or the player gateway                                                                                                                             |
+| `packages/<name>`       | Shared libraries that services, games and tools import                                                                                                                                      |
+| `games/<game>/service`  | A core game's game service                                                                                                                                                                  |
+| `games/<game>/agents`   | One service hosting all of that game's core agents                                                                                                                                          |
+| `games/<game>/contract` | That game's game contract, as zod schemas its service and agents share                                                                                                                      |
+| `tests/system`          | System tests, which run every backend service together ([Test the services together with system tests run as child processes](../adr/0080-test-the-services-together-with-system-tests.md)) |
+| `tools/<name>`          | Repo tooling: CI helpers, repo checks, lint rules, generators                                                                                                                               |
+| `infra/`                | Files local infrastructure mounts, such as Postgres init SQL                                                                                                                                |
 
 `compose.yaml` at the root runs the local infrastructure ([Run infrastructure in Compose and services on the host](../adr/0030-run-infrastructure-in-compose-and-services-on-the-host.md)).
 
 ## What may import what
 
-- **Services and games** import from `packages/` only, never from each other.
+- **Services and games** import from `packages/` only, never from each other. The one exception: a core game's service and agents also import that game's contract package ([Give each core game a contract package its service and agents share](../adr/0081-give-each-core-game-a-shared-contract-package.md)).
 - **Core games and agents** use only the game protocol and player protocol, never platform internals, just as an author's would ([Extend Arcturus only through published protocols](../adr/0004-extend-arcturus-through-published-protocols.md)).
 - **`tools/`** and **`infra/`** are never imported by services or games.
 - **Production code** never imports test-only code or test libraries. Where test-only code lives is in [Service API tests](../patterns/service-api-test.md), and how lint enforces this is in [Linting](./linting.md).
