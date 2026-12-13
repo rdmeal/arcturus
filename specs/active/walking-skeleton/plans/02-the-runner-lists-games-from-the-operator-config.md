@@ -71,7 +71,7 @@ Implements [ticket 02](../tickets/02-the-runner-lists-games-from-the-operator-co
   - **Tests:** none new; the helper is configuration. The check proves Graphile Migrate still loads it.
   - **Check:** `vp check packages/workspace services/example docs/patterns/database-migration.md`, then the developer runs `! vp run --filter @arcturus/example-service db:reset` with the stack up, and `schema.sql` is unchanged.
 
-- [~] **2. Scaffold the tournament runner service**
+- [x] **2. Scaffold the tournament runner service**
   - **Goal:** `services/tournament-runner` starts on port 3000 against its own database and answers its health endpoints, with a config of environment settings only. The build stays green.
   - **Files:**
     - `infra/postgres/init/01-service-databases.sql`: a `tournament_runner` role, a `tournament_runner` database and a `tournament_runner_shadow` database, in the example's form.
