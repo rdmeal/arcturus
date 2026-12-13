@@ -1,11 +1,12 @@
 import type { AddressInfo } from "node:net";
 
 import { serve } from "@hono/node-server";
-import type { Hono } from "hono";
 import { onTestFinished } from "vite-plus/test";
 
 /** Serves `app` on a free port for the rest of the test, and returns its base URL. */
-export const serveApp = async (app: Pick<Hono, "fetch">): Promise<string> => {
+export const serveApp = async (app: {
+  fetch: (request: Request) => Response | Promise<Response>;
+}): Promise<string> => {
   const listening = Promise.withResolvers<AddressInfo>();
   const server = serve({ fetch: app.fetch, port: 0 }, (info) => {
     listening.resolve(info);

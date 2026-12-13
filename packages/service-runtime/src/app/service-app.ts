@@ -12,8 +12,8 @@ import { requestLogging } from "./request-logging.ts";
  */
 // oxlint-disable-next-line typescript/explicit-module-boundary-types -- a Hono app's type is its routes, inferred so the RPC client follows them
 export const createServiceApp = (options: { db?: Database; worker?: Worker } = {}) => {
-  return createApiApp()
-    .use(requestLogging())
-    .route("/health", health(options))
-    .onError(errorHandler);
+  const app = createApiApp();
+  // Not chained: Hono's `use` returns a plain Hono type, losing `openapi`.
+  app.use(requestLogging());
+  return app.route("/health", health(options)).onError(errorHandler);
 };

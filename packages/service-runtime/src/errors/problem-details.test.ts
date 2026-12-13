@@ -2,7 +2,7 @@ import { describe, expect, test } from "vite-plus/test";
 import { z } from "zod";
 
 import { captureLog, silenceLog } from "../../test/capture-log.ts";
-import { createApiApp, createRoute } from "../app/api-app.ts";
+import { createRoute } from "../app/api-app.ts";
 import { createServiceApp } from "../app/service-app.ts";
 import { ConflictError, NotFoundError, RuleViolationError } from "./domain-error.ts";
 
@@ -165,9 +165,8 @@ const postThingRoute = createRoute({
   },
 });
 
-const validatingApp = createServiceApp().route(
-  "/",
-  createApiApp().openapi(postThingRoute, (c) => c.json({ name: c.req.valid("json").name }, ok)),
+const validatingApp = createServiceApp().openapi(postThingRoute, (c) =>
+  c.json({ name: c.req.valid("json").name }, ok),
 );
 
 const postThing = (body: string) =>

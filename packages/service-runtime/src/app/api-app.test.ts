@@ -22,9 +22,8 @@ const postThingRoute = createRoute({
   },
 });
 
-const app = createServiceApp().route(
-  "/",
-  createApiApp().openapi(postThingRoute, (c) => c.json({ name: c.req.valid("json").name }, ok)),
+const app = createServiceApp().openapi(postThingRoute, (c) =>
+  c.json({ name: c.req.valid("json").name }, ok),
 );
 
 const postThing = (body: string, contentType = "application/json") =>
