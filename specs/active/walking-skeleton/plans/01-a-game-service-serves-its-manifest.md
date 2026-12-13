@@ -95,7 +95,7 @@ Implements [ticket 01](../tickets/01-a-game-service-serves-its-manifest.md), par
   - **Tests:** none. The package holds a constant, and step 5's tests use it.
   - **Check:** `vp check games/rock-paper-scissors/contract`
 
-- [ ] **4. Create the rock-paper-scissors game service skeleton**
+- [~] **4. Create the rock-paper-scissors game service skeleton**
   - **Goal:** `@arcturus/rock-paper-scissors-service` starts on port 3100 with health checks and its API page, and has no database or worker. The build stays green.
   - **Files:**
     - `games/rock-paper-scissors/service/package.json`:
