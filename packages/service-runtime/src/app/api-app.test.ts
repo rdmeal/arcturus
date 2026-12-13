@@ -2,6 +2,7 @@ import { describe, expect, test } from "vite-plus/test";
 import { z } from "zod";
 
 import { silenceLog } from "../../test/capture-log.ts";
+import { problemResponses } from "../errors/problem-details.ts";
 import { createApiApp, createRoute } from "./api-app.ts";
 import { createServiceApp } from "./service-app.ts";
 
@@ -21,9 +22,8 @@ const postThingRoute = createRoute({
   },
 });
 
-const app = createServiceApp().route(
-  "/",
-  createApiApp().openapi(postThingRoute, (c) => c.json({ name: c.req.valid("json").name }, ok)),
+const app = createServiceApp().openapi(postThingRoute, (c) =>
+  c.json({ name: c.req.valid("json").name }, ok),
 );
 
 const postThing = (body: string, contentType = "application/json") =>
@@ -98,5 +98,45 @@ describe("an API app's request validation", () => {
 
     expect(response.status).toBe(ok);
     expect(await response.json()).toStrictEqual({ name: "box" });
+  });
+});
+
+describe("an API app's document", () => {
+  test("a route's declared problem responses appear in its document as problem details", () => {
+    const getThingRoute = createRoute({
+      method: "get",
+      path: "/thing",
+      responses: { [ok]: { description: "The thing." }, ...problemResponses(400, 404) },
+    });
+    const documented = createApiApp().openapi(getThingRoute, (c) => c.body(null, ok));
+
+    const { paths } = documented.getOpenAPI31Document({
+      openapi: "3.1.0",
+      info: { title: "Things", version: "1" },
+    });
+
+    const problemResponse = z.object({
+      description: z.string(),
+      content: z.object({
+        "application/problem+json": z.object({
+          schema: z.looseObject({ properties: z.record(z.string(), z.unknown()) }),
+        }),
+      }),
+    });
+    const responses = z
+      .strictObject({
+        200: z.object({ description: z.string() }),
+        400: problemResponse,
+        404: problemResponse,
+      })
+      .parse(paths?.["/thing"]?.get?.responses);
+    expect(
+      [responses[400], responses[404]].map(({ content }) =>
+        Object.keys(content["application/problem+json"].schema.properties),
+      ),
+    ).toStrictEqual([
+      ["type", "title", "status", "detail", "code", "issues"],
+      ["type", "title", "status", "detail", "code", "issues"],
+    ]);
   });
 });

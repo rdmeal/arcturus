@@ -2,13 +2,14 @@ import { describe, expect, test } from "vite-plus/test";
 import { z } from "zod";
 
 import { captureLog, silenceLog } from "../../test/capture-log.ts";
+import { createRoute } from "../app/api-app.ts";
 import { createServiceApp } from "../app/service-app.ts";
 import { ConflictError, NotFoundError, RuleViolationError } from "./domain-error.ts";
-import { validateRequest } from "./validate-request.ts";
 
 const ERROR = 50;
 const DEBUG = 20;
 const WARN = 40;
+const ok = 200;
 
 const failingApp = createServiceApp()
   .get("/not-found", () => {
@@ -145,10 +146,27 @@ describe("error handling", () => {
   });
 });
 
-const validatingApp = createServiceApp().post(
-  "/things",
-  validateRequest("json", z.object({ name: z.string().min(1), size: z.number() })),
-  (c) => c.json({ name: c.req.valid("json").name }),
+const postThingRoute = createRoute({
+  method: "post",
+  path: "/things",
+  request: {
+    body: {
+      content: {
+        "application/json": { schema: z.object({ name: z.string().min(1), size: z.number() }) },
+      },
+      required: true,
+    },
+  },
+  responses: {
+    [ok]: {
+      content: { "application/json": { schema: z.object({ name: z.string() }) } },
+      description: "The thing's name.",
+    },
+  },
+});
+
+const validatingApp = createServiceApp().openapi(postThingRoute, (c) =>
+  c.json({ name: c.req.valid("json").name }, ok),
 );
 
 const postThing = (body: string) =>
