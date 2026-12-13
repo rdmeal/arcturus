@@ -58,7 +58,7 @@ Implements [ticket 02](../tickets/02-the-runner-lists-games-from-the-operator-co
 
 ## Steps
 
-- [~] **1. Share the Graphile Migrate configuration**
+- [x] **1. Share the Graphile Migrate configuration**
   - **Goal:** a prefactor with no change in behaviour: what every service's `gmrc.ts` shares comes from one helper, so the runner's `gmrc.ts` doesn't copy the example's. The build stays green.
   - **Files:**
     - `packages/workspace/src/migration-settings.ts` (new): `migrationSettings(packageFolder: string): Settings`, which loads `.env` then `.env.development` from the package folder with dotenv, as `gmrc.ts` does now, and returns the shared `afterAllMigrations` and `blankMigrationContent`. Keep the example's comments with the code they explain.
@@ -87,7 +87,7 @@ Implements [ticket 02](../tickets/02-the-runner-lists-games-from-the-operator-co
   - **Tests:** `src/health.test.ts`: "reports healthy" and "reports ready when its database is up", following the example's health tests.
   - **Check:** `vp check services/tournament-runner infra`, then the developer runs `! vp test services/tournament-runner` and, after re-running the init script, `! vp run --filter @arcturus/tournament-runner dev` to see it start.
 
-- [~] **3. Move the migration settings into their own package**
+- [x] **3. Move the migration settings into their own package**
   - **Goal:** a prefactor with no change in behaviour: `migrationSettings` moves from `@arcturus/workspace` to a new `@arcturus/migrations` package, because `workspace` holds facts about the workspace's layout and `service-runtime` holds only what runs inside a service. The build stays green.
   - **Files:**
     - `packages/migrations/` (new, `@arcturus/migrations`): `package.json` (with `dotenv`, and `graphile-migrate` for types only, at the versions `packages/workspace` has now), `tsconfig.json`, `src/index.ts` exporting `migrationSettings`, `src/migration-settings.ts` moved unchanged from `packages/workspace/src/`, and a `README.md` whose purpose is how a service's database is migrated.
