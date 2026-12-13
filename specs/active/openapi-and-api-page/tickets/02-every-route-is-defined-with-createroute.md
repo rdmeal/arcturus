@@ -24,3 +24,10 @@ This ticket also settles the spec's open question on shared problem-details resp
 - [ ] The service's `AppType` and typed client still type-check, with the same routes and problem-details responses as before.
 - [ ] The vertical-slice pattern's route rule describes `createRoute` and `app.openapi`, and its exemplar points at the converted slices. The other patterns whose wiring changed are updated in the same change.
 - [ ] The decision on shared problem-details responses is applied to every route and recorded in the vertical-slice pattern.
+
+## Notes
+
+From [plan 01's Notes](../plans/01-one-slices-response-is-type-checked-against-its-route.md#notes):
+
+- Vertical-slice rule 8 says that a request body is `required: true`. `service-runtime`'s `createRoute` won't type-check without it, because without the flag a request with no body skips validation and the handler gets `{}` typed as the schema.
+- Error-handling rule 7 says that a body without a JSON content type answers `400 invalid-request` without `issues`. `@hono/zod-openapi` rejects it with a 415 before zod runs, and `errorHandler` answers that 415 as a 400.
