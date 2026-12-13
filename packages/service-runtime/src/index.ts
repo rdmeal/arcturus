@@ -25,7 +25,7 @@ export {
 export { startServer } from "./server.ts";
 export { createApiApp, createRoute } from "./app/api-app.ts";
 export { createServiceApp } from "./app/service-app.ts";
-export { ConfigError, logSettings, parseSettings } from "./settings.ts";
+export { apiPageSettings, ConfigError, logSettings, parseSettings } from "./settings.ts";
 export { withSpan } from "./observability/spans.ts";
 // Slonik's query API, so services write SQL without depending on Slonik's
 // version themselves (docs/adr/0011-access-postgresql-with-slonik.md).

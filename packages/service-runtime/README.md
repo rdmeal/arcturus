@@ -14,9 +14,9 @@ Serves `app` on `port` (`0` picks a free one) and resolves to `{ port, close }` 
 
 After a signal, it exits with 0 when nothing is left running, or 1 if the worker failed to stop, `onClose` failed or shutting down takes longer than `shutdownTimeoutMs` (10 seconds by default). If the worker released jobs, or the flush ran out of time, it exits as soon as the flush is over, so that nothing still running holds the process open. With a `worker`, `jobGracePeriodMs` (5 seconds by default) must be less than `shutdownTimeoutMs`, or `startServer` throws, so that jobs can be released before the time limit.
 
-#### `parseSettings(schema, source)`, `logSettings` and `ConfigError`
+#### `parseSettings(schema, source)`, `logSettings`, `apiPageSettings` and `ConfigError`
 
-`parseSettings` validates `source` (usually `process.env`) against a zod schema and returns the parsed settings. On failure it throws a `ConfigError` that names each bad setting. `logSettings` holds `LOG_LEVEL` (default `info`) and `LOG_FORMAT` (default `json`), to spread into a service's settings schema.
+`parseSettings` validates `source` (usually `process.env`) against a zod schema and returns the parsed settings. On failure it throws a `ConfigError` that names each bad setting. `logSettings` holds `LOG_LEVEL` (default `info`) and `LOG_FORMAT` (default `json`), and `apiPageSettings` holds `API_PAGE_ENABLED` (a boolean such as `true` or `false`, default `false`), each to spread into a service's settings schema. A service passes `API_PAGE_ENABLED` to `createServiceApp` to serve its API page.
 
 #### `Clock` and `systemClock`
 
