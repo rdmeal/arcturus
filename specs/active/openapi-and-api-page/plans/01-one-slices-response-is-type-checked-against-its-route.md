@@ -29,7 +29,7 @@ Implements [ticket 01](../tickets/01-one-slices-response-is-type-checked-against
 
 ## Steps
 
-- [ ] **1. Build OpenAPIHono apps from `createApiApp`, with problem-details validation**
+- [~] **1. Build OpenAPIHono apps from `createApiApp`, with problem-details validation**
   - **Goal:** `service-runtime` can build `OpenAPIHono` apps whose invalid requests answer today's `400` problem details. No service uses it yet, so the build stays green.
   - **Files:**
     - `packages/service-runtime/package.json`: add `@hono/zod-openapi` (1.6.x, needing zod `^4` and Hono `>=4.10`, both already met). The user runs `vp install`, which applies the age gate.
@@ -74,3 +74,7 @@ Implements [ticket 01](../tickets/01-one-slices-response-is-type-checked-against
 - [ ] The tech stack guide lists `@hono/zod-openapi`, linking the ADR: proven by the row in `docs/develop/tech-stack.md` (step 3).
 
 ## Notes
+
+- 2026-12-13: `@hono/zod-openapi` answers a body with a missing or non-JSON `Content-Type` with `HTTPException(415)` before zod runs, where Hono's validator threw a 400. `errorHandler` now treats that 415 like the 400, so the answer stays `400 invalid-request` as before. Step 1 adds the test `a body without a JSON content type answers 400 problem details without issues` for it.
+- 2026-12-13: `createRoute` is re-exported from `api-app.ts` (and from there by `index.ts`), so only `api-app.ts` is exempt from the new `@hono/zod-openapi` import ban in `vite.config.ts`.
+- 2026-12-13: An `OpenAPIHono` with no `defaultHook` inherits its parent's when mounted under one. Ticket 02 may lean on this when every level becomes an `OpenAPIHono`.

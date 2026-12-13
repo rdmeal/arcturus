@@ -18,6 +18,7 @@ export {
 export { configureLog, log, type LogFormat } from "./observability/log.ts";
 export type { ProblemDetails, ProblemIssue, WithProblemDetails } from "./errors/problem-details.ts";
 export { startServer } from "./server.ts";
+export { createApiApp, createRoute } from "./app/api-app.ts";
 export { createServiceApp } from "./app/service-app.ts";
 export { ConfigError, logSettings, parseSettings } from "./settings.ts";
 export { withSpan } from "./observability/spans.ts";
