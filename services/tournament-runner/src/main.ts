@@ -8,6 +8,7 @@ import {
 } from "@arcturus/service-runtime";
 
 import { createApp } from "./app.ts";
+import { createGameServiceClient } from "./clients/game-service/game-service.ts";
 import { loadConfig } from "./config.ts";
 
 try {
@@ -15,7 +16,7 @@ try {
   configureLog(config.log);
   const { db, close } = await createDatabase(config.database);
   await startServer({
-    app: createApp({ config, db, clock: systemClock }),
+    app: createApp({ config, db, clock: systemClock, gameService: createGameServiceClient() }),
     port: config.port,
     onClose: close,
   });

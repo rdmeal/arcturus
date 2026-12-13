@@ -2,6 +2,8 @@ import { createServiceTest } from "@arcturus/service-testing";
 
 import { createApp } from "../app.ts";
 import type { AppType } from "../app.ts";
+import { gameServiceHandlers } from "../clients/game-service/game-service.handlers.ts";
+import { createGameServiceClient } from "../clients/game-service/game-service.ts";
 import { parseConfig } from "../config.ts";
 
 const testOperatorConfig = JSON.stringify({
@@ -24,6 +26,12 @@ export const test = createServiceTest({
     API_PAGE_ENABLED: "true",
   },
   database: "tournament_runner",
-  createDeps: ({ config, db, clock }) => ({ config, db, clock }),
+  createDeps: ({ config, db, clock }) => ({
+    config,
+    db,
+    clock,
+    gameService: createGameServiceClient(),
+  }),
   createApp: (deps): AppType => createApp(deps),
+  handlers: gameServiceHandlers,
 });

@@ -11,6 +11,7 @@
     "start": "node --import @arcturus/service-runtime/telemetry src/main.ts"
   },
   "dependencies": {
+    "@arcturus/game-protocol": "workspace:*",
     "@arcturus/service-runtime": "workspace:*",
     "dotenv": "^18.0.10",
     "hono": "^4.13.18",
@@ -22,6 +23,7 @@
     "@arcturus/service-testing": "workspace:*",
     "@types/node": "^26.6.6",
     "fishery": "^2.4.0",
-    "graphile-migrate": "^1.4.1"
+    "graphile-migrate": "^1.4.1",
+    "msw": "^3.0.7"
   }
 }

@@ -120,7 +120,7 @@ Implements [ticket 02](../tickets/02-the-runner-lists-games-from-the-operator-co
     - "loads the committed development config" (calls `loadConfig()`)
   - **Check:** `vp check services/tournament-runner`, then the developer runs `! vp test services/tournament-runner/src/config.test.ts`.
 
-- [ ] **5. Fake game services with the protocol package**
+- [~] **5. Fake game services with the protocol package**
   - **Goal:** the runner has a game service client whose manifest fetch is faked in every test from the game protocol package's schemas. The build stays green.
   - **Files:**
     - `src/clients/game-service/game-service.ts`: `createGameServiceClient()` with `getManifest(gameUrl: string): Promise<ManifestFetch>`, where `ManifestFetch` is `{ kind: "fetched"; manifest: GameManifest } | { kind: "unsupported-major"; major: number } | { kind: "invalid"; issues } | { kind: "unreachable"; error }`. It calls `getManifestRouteConfig`'s path with a timeout of about 5 seconds, reads the major with `protocolMajor` first, then parses with `gameManifest`. A non-2xx status is `unreachable`.
@@ -177,3 +177,4 @@ Implements [ticket 02](../tickets/02-the-runner-lists-games-from-the-operator-co
 - 2026-12-13: Step 3 added, and later steps renumbered: the developer decided `migrationSettings` doesn't belong in `@arcturus/workspace` (facts about the layout) or `@arcturus/service-runtime` (only what runs inside a service, kept from growing into a god package), so it moves to a new `@arcturus/migrations`.
 - 2026-12-13: Step 2's `.env.development` was written by the developer (the sandbox can't write env files), and already sets `OPERATOR_CONFIG_PATH=operator-config.development.jsonc` for step 4. Any later change to it goes to the developer as a command to run.
 - 2026-12-13: Step 4 rejects unknown keys in the operator config (`z.strictObject`), so a misspelt optional field such as `defaultMatchSetting` fails at startup instead of being ignored. Its test data uses fishery factories typed from `config.ts`'s exported `OperatorConfigFile`, `OperatorConfigGame` and `OperatorConfigHouseAgent` input types, so `fishery` became a devDependency here rather than in step 5. The test setup's operator config lists `alpha`, `beta` and `gamma` at `http://<id>.test`, for step 6's fakes.
+- 2026-12-13: Step 5's `ManifestFetch` carries a `reason: string` for `invalid` and `unreachable` (zod's prettified error, or the status or network error), not `issues` and `error`: step 6 only logs the reason, so a string is all it needs. A non-2xx answer counts as `unreachable`, and a body that isn't JSON as `invalid`. `supportedProtocolMajor` is exported from the client.
