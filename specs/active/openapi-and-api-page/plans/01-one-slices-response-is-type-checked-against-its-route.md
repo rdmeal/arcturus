@@ -68,10 +68,10 @@ Implements [ticket 01](../tickets/01-one-slices-response-is-type-checked-against
 
 **4. Acceptance criteria**, checked at the test boundary:
 
-- [ ] A type-level test fails `vp check` when the `send-message` route's handler returns an undeclared status, and when it returns a body that doesn't match the declared response: proven by the two `@ts-expect-error` registrations in `services/example/src/messaging/send-message/route.test-d.ts`, which `vp check` reports if they stop being errors.
-- [ ] `send-message`'s existing API tests pass unchanged, including an invalid request answering `400` with problem details whose issues carry zod's codes: proven by `answers 201 with the new message's ID` and `answers 400 problem details with invalid-request for an empty body` in `services/example/src/messaging/send-message/send-message.test.ts`.
-- [ ] The service's typed client still type-checks against `send-message`, including its problem-details responses: proven by `vp check services/example`, which covers the `$post` calls and the `InferResponseType<…, 400>` assertion in `send-message.test.ts`.
-- [ ] The tech stack guide lists `@hono/zod-openapi`, linking the ADR: proven by the row in `docs/develop/tech-stack.md` (step 3).
+- [x] A type-level test fails `vp check` when the `send-message` route's handler returns an undeclared status, and when it returns a body that doesn't match the declared response: proven by the two `@ts-expect-error` registrations in `services/example/src/messaging/send-message/route.test-d.ts`, which `vp check` reports if they stop being errors.
+- [~] `send-message`'s existing API tests pass unchanged, including an invalid request answering `400` with problem details whose issues carry zod's codes: proven by `answers 201 with the new message's ID` and `answers 400 problem details with invalid-request for an empty body` in `services/example/src/messaging/send-message/send-message.test.ts`.
+- [x] The service's typed client still type-checks against `send-message`, including its problem-details responses: proven by `vp check services/example`, which covers the `$post` calls and the `InferResponseType<…, 400>` assertion in `send-message.test.ts`.
+- [x] The tech stack guide lists `@hono/zod-openapi`, linking the ADR: proven by the row in `docs/develop/tech-stack.md` (step 3).
 
 ## Notes
 
