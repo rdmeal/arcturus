@@ -39,9 +39,11 @@ export const serveApiPage = (
       url: documentPath,
       cdn: bundlePath,
       pageTitle: title,
-      // Both call Scalar's servers from the developer's browser.
+      // Each calls Scalar's servers from the developer's browser; the agent, on by default on
+      // localhost, uploads the whole document.
       telemetry: false,
       showDeveloperTools: "never",
+      agent: { disabled: true },
     }),
   );
   app.get(bundlePath, async (c) =>
