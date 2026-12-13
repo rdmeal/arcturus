@@ -152,13 +152,36 @@ describe("GET /game-catalogue/list-games", () => {
     });
   });
 
-  test("logs why each unavailable game is unavailable", async ({
+  test("logs the error of a game that can't be reached, and the status of one that refuses", async ({
     client,
     network,
     captureLogs,
   }) => {
     answerManifests(network, {
       alpha: () => HttpResponse.error(),
+      beta: () => new HttpResponse(null, { status: 503 }),
+    });
+
+    await client["game-catalogue"]["list-games"].$get();
+
+    const unavailable = z
+      .array(
+        z.object({
+          level: z.number(),
+          gameId: z.string(),
+          err: z.object({ message: z.string() }).optional(),
+          status: z.number().optional(),
+        }),
+      )
+      .parse(captureLogs().filter((record) => record.msg === "game unavailable"));
+    expect(unavailable).toMatchObject([
+      { level: 40, gameId: "alpha", err: {} },
+      { level: 40, gameId: "beta", status: 503 },
+    ]);
+  });
+
+  test("logs why a game's manifest can't be used", async ({ client, network, captureLogs }) => {
+    answerManifests(network, {
       beta: () => HttpResponse.json({ ...gameManifestFactory.build(), playerCounts: [] }),
       gamma: () => HttpResponse.json({ ...gameManifestFactory.build(), protocolVersion: 2 }),
     });
@@ -169,12 +192,10 @@ describe("GET /game-catalogue/list-games", () => {
       .array(z.object({ level: z.number(), gameId: z.string(), reason: z.string() }))
       .parse(captureLogs().filter((record) => record.msg === "game unavailable"));
     expect(unavailable.map(({ level, gameId }) => ({ level, gameId }))).toStrictEqual([
-      { level: 40, gameId: "alpha" },
       { level: 40, gameId: "beta" },
       { level: 40, gameId: "gamma" },
     ]);
-    expect(unavailable[0]?.reason).toContain("fetch failed");
-    expect(unavailable[1]?.reason).toContain("playerCounts");
-    expect(unavailable[2]?.reason).toContain("protocol major 2");
+    expect(unavailable[0]?.reason).toContain("playerCounts");
+    expect(unavailable[1]?.reason).toContain("protocol major 2");
   });
 });

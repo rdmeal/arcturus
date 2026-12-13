@@ -7,10 +7,32 @@ import type { ManifestCache } from "./manifest-cache.ts";
 import { selectStoredManifests, upsertGameManifests } from "./queries.ts";
 import type { ListGamesOutput } from "./schemas.ts";
 
-const unavailableReason = (fetch: Exclude<ManifestFetch, { kind: "fetched" }>): string =>
-  fetch.kind === "unsupported-major"
-    ? `The game declares protocol major ${fetch.major}, and the runner supports only ${supportedProtocolMajor}.`
-    : fetch.reason;
+// The error itself, not its message: a failed fetch's message says only "fetch failed", and
+// the logger keeps its cause, such as ECONNREFUSED (observability rule 13).
+const logUnavailable = (
+  gameId: string,
+  fetch: Exclude<ManifestFetch, { kind: "fetched" }>,
+): void => {
+  switch (fetch.kind) {
+    case "unreachable":
+      log.warn({ gameId, err: fetch.error }, "game unavailable");
+      return;
+    case "rejected":
+      log.warn({ gameId, status: fetch.status }, "game unavailable");
+      return;
+    case "invalid":
+      log.warn({ gameId, reason: fetch.reason }, "game unavailable");
+      return;
+    case "unsupported-major":
+      log.warn(
+        {
+          gameId,
+          reason: `The game declares protocol major ${fetch.major}, and the runner supports only ${supportedProtocolMajor}.`,
+        },
+        "game unavailable",
+      );
+  }
+};
 
 export const listGames = async (
   deps: Pick<Deps, "config" | "db" | "clock" | "gameService"> & { manifestCache: ManifestCache },
@@ -30,7 +52,7 @@ export const listGames = async (
 
   for (const { game, fetch, fresh } of results) {
     if (fresh && fetch.kind !== "fetched") {
-      log.warn({ gameId: game.id, reason: unavailableReason(fetch) }, "game unavailable");
+      logUnavailable(game.id, fetch);
     }
   }
   const good = results.flatMap(({ game, fetch, fresh }) =>

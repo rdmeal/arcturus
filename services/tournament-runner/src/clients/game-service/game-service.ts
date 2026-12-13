@@ -10,7 +10,8 @@ export type ManifestFetch =
   | { readonly kind: "fetched"; readonly manifest: GameManifest }
   | { readonly kind: "unsupported-major"; readonly major: number }
   | { readonly kind: "invalid"; readonly reason: string }
-  | { readonly kind: "unreachable"; readonly reason: string };
+  | { readonly kind: "unreachable"; readonly error: unknown }
+  | { readonly kind: "rejected"; readonly status: number };
 
 export interface GameServiceClient {
   /** Fetches the manifest of the game service at `gameUrl`, its private URL. */
@@ -44,11 +45,11 @@ const getManifest = async (gameUrl: string): Promise<ManifestFetch> => {
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (error) {
-    return { kind: "unreachable", reason: String(error) };
+    return { kind: "unreachable", error };
   }
   if (!response.ok) {
     await response.body?.cancel();
-    return { kind: "unreachable", reason: `The game service answered ${response.status}.` };
+    return { kind: "rejected", status: response.status };
   }
   let body: unknown;
   try {
