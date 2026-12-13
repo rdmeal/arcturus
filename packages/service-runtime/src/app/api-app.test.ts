@@ -77,6 +77,20 @@ describe("an API app's request validation", () => {
     expect(await response.json()).toStrictEqual(invalidRequest);
   });
 
+  test("a request with no body answers 400 problem details with issues", async () => {
+    silenceLog();
+
+    const response = await app.request("/things", { method: "POST" });
+
+    expect(response.status).toBe(400);
+    const { issues, ...body } = problemWithIssues.parse(await response.json());
+    expect(body).toStrictEqual(invalidRequest);
+    expect(issues.map(({ path, code }) => ({ path, code }))).toStrictEqual([
+      { path: "name", code: "invalid_type" },
+      { path: "size", code: "invalid_type" },
+    ]);
+  });
+
   test("a valid body reaches the handler with its parsed input", async () => {
     silenceLog();
 

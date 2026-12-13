@@ -1,9 +1,22 @@
-import { OpenAPIHono } from "@hono/zod-openapi";
+import { createRoute as createLibraryRoute, OpenAPIHono } from "@hono/zod-openapi";
+import type { RouteConfig } from "@hono/zod-openapi";
 
 import { requestValidationError } from "../errors/validate-request.ts";
 
-// Services import createRoute from here, so every route and its app come from one version.
-export { createRoute } from "@hono/zod-openapi";
+/**
+ * A route for `app.openapi`, as the library's `createRoute` makes it, except
+ * that a request body must be `required: true`: without it, a request with no
+ * body skips validation and the handler gets `{}` typed as the schema.
+ */
+export const createRoute = <
+  P extends string,
+  R extends Omit<RouteConfig, "path"> & {
+    path: P;
+    request?: { body?: { required: true } };
+  },
+>(
+  config: R,
+): ReturnType<typeof createLibraryRoute<P, R>> => createLibraryRoute(config);
 
 /**
  * An app whose routes are `createRoute` values registered with `app.openapi`:
