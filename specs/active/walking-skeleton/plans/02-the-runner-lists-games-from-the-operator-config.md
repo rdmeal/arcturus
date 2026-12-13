@@ -151,7 +151,7 @@ Implements [ticket 02](../tickets/02-the-runner-lists-games-from-the-operator-co
     - "answers from the cache until its time-to-live passes"
   - **Check:** `vp check services/tournament-runner`, then the developer runs `! vp test services/tournament-runner`.
 
-- [ ] **7. Document the tournament runner**
+- [x] **7. Document the tournament runner**
   - **Goal:** contributors and operators can find the runner and write an operator config. The build stays green.
   - **Files:**
     - `docs/develop/codebase.md`: add the runner where services are listed.

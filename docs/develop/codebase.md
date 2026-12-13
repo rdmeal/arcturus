@@ -52,3 +52,5 @@ Protocol packages follow the [Protocol package](../patterns/protocol-package.md)
 The first game is rock-paper-scissors. Its contract package is `games/rock-paper-scissors/contract` (`@arcturus/rock-paper-scissors-contract`, [README](../../games/rock-paper-scissors/contract/README.md)), and its game service is `games/rock-paper-scissors/service` (`@arcturus/rock-paper-scissors-service`, [README](../../games/rock-paper-scissors/service/README.md)).
 
 `services/example` is a temporary example service. It sets the patterns' exemplars until real services replace it.
+
+`services/tournament-runner` (`@arcturus/tournament-runner`, [README](../../services/tournament-runner/README.md)) is the tournament runner. It reads the operator config and lists the games in it.
