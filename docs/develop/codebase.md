@@ -45,6 +45,8 @@ Three packages are shared by every service:
 - **`packages/service-testing`** (`@arcturus/service-testing`): the test harness that API tests are built on. It is only ever a dev dependency.
 - **`packages/test-database`** (`@arcturus/test-database`): the tests' Postgres container and a fresh database for each test, used by `service-testing` and by `service-runtime`'s own tests. It is only ever a dev dependency.
 
+A service with a database also uses **`packages/migrations`** (`@arcturus/migrations`, [README](../../packages/migrations/README.md)): the Graphile Migrate settings its `gmrc.ts` exports. It is only ever a dev dependency.
+
 Protocol packages follow the [Protocol package](../patterns/protocol-package.md) pattern. Services and games import them; they aren't shared by every service:
 
 - **`packages/game-protocol`** (`@arcturus/game-protocol`): the game protocol's zod schemas, route values and committed OpenAPI document. See its [README](../../packages/game-protocol/README.md).
