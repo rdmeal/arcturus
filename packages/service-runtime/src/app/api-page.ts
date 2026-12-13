@@ -17,8 +17,18 @@ const bundleFile = fileURLToPath(
 
 let bundle: Promise<string> | undefined;
 
+const loadBundle = async (): Promise<string> => {
+  try {
+    return await readFile(bundleFile, "utf8");
+  } catch (error) {
+    // Forgotten, so one failed read doesn't fail every later request.
+    bundle = undefined;
+    throw error;
+  }
+};
+
 const readBundle = (): Promise<string> => {
-  bundle ??= readFile(bundleFile, "utf8");
+  bundle ??= loadBundle();
   return bundle;
 };
 
