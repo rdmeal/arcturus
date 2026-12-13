@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vite-plus/test";
 import { z } from "zod";
 
+import { silenceLog } from "../../test/capture-log.ts";
 import { createRoute } from "./api-app.ts";
 import { createServiceApp } from "./service-app.ts";
 
@@ -47,6 +48,8 @@ describe("the API page", () => {
   };
 
   test("with the API page off, the document and the page answer 404", async () => {
+    silenceLog();
+
     const apps = [
       createServiceApp(),
       createServiceApp({ apiPage: { enabled: false, title: "Things" } }),
@@ -60,6 +63,8 @@ describe("the API page", () => {
   });
 
   test("the document lists routes added after the app was created, and the health endpoints", async () => {
+    silenceLog();
+
     const response = await documentedApp.request("/openapi.json");
 
     expect(response.status).toBe(ok);
@@ -73,10 +78,14 @@ describe("the API page", () => {
   });
 
   test("the page loads the document from the service", async () => {
+    silenceLog();
+
     expect(await pageHtml()).toContain("/openapi.json");
   });
 
   test("every script the page loads is served by the service", async () => {
+    silenceLog();
+
     const html = await pageHtml();
     const assets = [...html.matchAll(/\b(?:src|href)="(?<url>[^"]+)"/gu)].map(
       (match) => match.groups?.["url"],
@@ -91,6 +100,8 @@ describe("the API page", () => {
   });
 
   test("the page loads nothing from another origin", async () => {
+    silenceLog();
+
     expect(await pageHtml()).not.toMatch(/https?:\/\//u);
   });
 });
