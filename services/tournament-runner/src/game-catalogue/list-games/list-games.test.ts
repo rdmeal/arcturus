@@ -58,45 +58,32 @@ describe("GET /game-catalogue/list-games", () => {
     });
   });
 
-  test("lists a game whose manifest can't be fetched as unavailable", async ({
-    client,
-    network,
-  }) => {
-    answerManifests(network, { beta: () => HttpResponse.error() });
+  test.for([
+    { case: "can't be fetched", answer: () => HttpResponse.error() },
+    {
+      case: "is invalid",
+      answer: () => HttpResponse.json({ ...gameManifestFactory.build(), playerCounts: [] }),
+    },
+    {
+      case: "declares an unsupported protocol major",
+      answer: () => HttpResponse.json({ ...gameManifestFactory.build(), protocolVersion: 2 }),
+    },
+  ])(
+    "lists a game whose manifest $case as unavailable",
+    async ({ answer }, { client, network }) => {
+      answerManifests(network, { beta: answer });
 
-    const response = await client["game-catalogue"]["list-games"].$get();
+      const response = await client["game-catalogue"]["list-games"].$get();
 
-    expect(await response.json()).toMatchObject({
-      games: [{ id: "alpha", available: true }, { id: "beta", available: false }, { id: "gamma" }],
-    });
-  });
-
-  test("lists a game whose manifest is invalid as unavailable", async ({ client, network }) => {
-    answerManifests(network, {
-      beta: () => HttpResponse.json({ ...gameManifestFactory.build(), playerCounts: [] }),
-    });
-
-    const response = await client["game-catalogue"]["list-games"].$get();
-
-    expect(await response.json()).toMatchObject({
-      games: [{ id: "alpha" }, { id: "beta", available: false }, { id: "gamma" }],
-    });
-  });
-
-  test("lists a game that declares an unsupported protocol major as unavailable", async ({
-    client,
-    network,
-  }) => {
-    answerManifests(network, {
-      beta: () => HttpResponse.json({ ...gameManifestFactory.build(), protocolVersion: 2 }),
-    });
-
-    const response = await client["game-catalogue"]["list-games"].$get();
-
-    expect(await response.json()).toMatchObject({
-      games: [{ id: "alpha" }, { id: "beta", available: false }, { id: "gamma" }],
-    });
-  });
+      expect(await response.json()).toMatchObject({
+        games: [
+          { id: "alpha", available: true },
+          { id: "beta", available: false },
+          { id: "gamma", available: true },
+        ],
+      });
+    },
+  );
 
   test("lists a game that has never been fetched well with no name or description", async ({
     client,
