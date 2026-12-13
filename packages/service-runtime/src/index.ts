@@ -31,7 +31,6 @@ export { withSpan } from "./observability/spans.ts";
 // Slonik's query API, so services write SQL without depending on Slonik's
 // version themselves (docs/adr/0011-access-postgresql-with-slonik.md).
 export { sql } from "./database/sql.ts";
-export { validateRequest } from "./errors/validate-request.ts";
 export {
   defaultJobGracePeriodMs,
   openWorkerPool,

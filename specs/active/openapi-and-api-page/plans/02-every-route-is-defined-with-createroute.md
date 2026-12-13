@@ -63,7 +63,7 @@ Implements [ticket 02](../tickets/02-every-route-is-defined-with-createroute.md)
   - **If a typed-client assertion breaks:** if declaring a problem status on a route changes `InferResponseType` for that status (e.g. it no longer equals `ProblemDetails`), don't loosen the assertion. Try declaring the problem responses so they merge cleanly with `WithProblemDetails`; if that fails, write the finding in Notes and stop, because decision 1 needs revisiting.
   - **Check:** `vp check services/example`, then the user runs `! vp test services/example`.
 
-- [ ] **4. Remove `validateRequest`, and ban plain Hono apps**
+- [~] **4. Remove `validateRequest`, and ban plain Hono apps**
   - **Goal:** nothing validates through `@hono/zod-validator`, and lint stops production code from building a plain Hono app. The build stays green.
   - **Files:**
     - `packages/service-runtime/src/errors/validate-request.ts`: delete `validateRequest` and the `zValidator` import; keep `RequestValidationError` and `requestValidationError`. Rename the file only if its name now misleads (e.g. to `request-validation-error.ts`), updating imports.
@@ -107,3 +107,4 @@ Implements [ticket 02](../tickets/02-every-route-is-defined-with-createroute.md)
 
 - 2026-12-13: Step 3 stopped on its stop condition. A route's declared problem response reaches the client through Hono's `JSONParsed`, which turns `issues?: ProblemIssue[]` into `issues?: ProblemIssue[] | undefined`. `WithProblemDetails` keeps the exact type, so `InferResponseType<…, 400 | 404>` becomes a union of the two and the `toEqualTypeOf<ProblemDetails>()` assertions fail. Making `issues` `z.optional` (not `z.exactOptional`) merges them and the example's assertions pass, but `ProblemDetails` gains `| undefined` on `issues`, which step 1's `problem-details.test-d.ts` rejects. Awaiting the developer's ruling. The slice conversions are left uncommitted.
 - 2026-12-13: Ruling (option A): `problemDetails.issues` is `z.optional`, so `ProblemDetails` has `issues?: ProblemIssue[] | undefined`, matching what a declared problem response infers, and the client's `400`/`404` types are `ProblemDetails` again. `problem-details.test-d.ts` (step 1's guard) now expects that shape. Deviation for the PR: the client type of `issues` gains `| undefined`.
+- 2026-12-13: Step 4 renamed `validate-request.ts` to `request-validation-error.ts`. The `Hono` ban sets `allowTypeImports: true`, because `packages/service-testing/src/create-service-test.ts` and `packages/service-runtime/test/serve-app.ts` import the `Hono` type. The lockfile still lists `@hono/zod-validator` until the developer runs `vp install`.

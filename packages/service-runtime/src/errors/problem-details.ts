@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { log } from "../observability/log.ts";
 import { ConflictError, DomainError, NotFoundError, RuleViolationError } from "./domain-error.ts";
-import { RequestValidationError } from "./validate-request.ts";
+import { RequestValidationError } from "./request-validation-error.ts";
 
 const problemIssue = z.object({ path: z.string(), code: z.string(), message: z.string() });
 

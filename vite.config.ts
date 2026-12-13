@@ -54,13 +54,6 @@ const testCodeBans = [
   },
 ];
 
-// zod-validator answers a failure with its own body, not problem details.
-const zodValidatorBan = {
-  group: ["@hono/zod-validator"],
-  message:
-    "Validate requests with validateRequest from @arcturus/service-runtime, so failures answer problem details (error-handling rule 7: docs/patterns/error-handling.md).",
-};
-
 // An OpenAPIHono built directly has no validation hook, so its failures aren't problem details.
 const zodOpenApiBan = {
   group: ["@hono/zod-openapi"],
@@ -68,7 +61,19 @@ const zodOpenApiBan = {
     "Build API apps with createApiApp and routes with createRoute from @arcturus/service-runtime, so validation failures answer problem details (docs/adr/0071-generate-openapi-documents-with-hono-zod-openapi.md).",
 };
 
-const productionImportBans = { patterns: [...testCodeBans, zodValidatorBan, zodOpenApiBan] };
+// A plain Hono app has no openapi method, so its routes would be missing from the OpenAPI document.
+const honoAppBan = {
+  name: "hono",
+  importNames: ["Hono"],
+  allowTypeImports: true,
+  message:
+    "Build apps with createApiApp from @arcturus/service-runtime, so every route reaches the OpenAPI document (vertical-slice rule 8: docs/patterns/vertical-slice.md).",
+};
+
+const productionImportBans = {
+  paths: [honoAppBan],
+  patterns: [...testCodeBans, zodOpenApiBan],
+};
 
 const testImportBans = {
   patterns: [
@@ -205,15 +210,10 @@ export default defineConfig({
         rules: { "eslint/max-lines": "off" },
       },
       {
-        // validateRequest is the one place that wraps zod-validator.
-        files: ["packages/service-runtime/src/errors/validate-request.ts"],
-        rules: { "no-restricted-imports": ["error", { patterns: testCodeBans }] },
-      },
-      {
         // createApiApp is the one place that builds an OpenAPIHono.
         files: ["packages/service-runtime/src/app/api-app.ts"],
         rules: {
-          "no-restricted-imports": ["error", { patterns: [...testCodeBans, zodValidatorBan] }],
+          "no-restricted-imports": ["error", { paths: [honoAppBan], patterns: testCodeBans }],
         },
       },
       {
