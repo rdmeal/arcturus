@@ -14,9 +14,9 @@ Serves `app` on `port` (`0` picks a free one) and resolves to `{ port, close }` 
 
 After a signal, it exits with 0 when nothing is left running, or 1 if the worker failed to stop, `onClose` failed or shutting down takes longer than `shutdownTimeoutMs` (10 seconds by default). If the worker released jobs, or the flush ran out of time, it exits as soon as the flush is over, so that nothing still running holds the process open. With a `worker`, `jobGracePeriodMs` (5 seconds by default) must be less than `shutdownTimeoutMs`, or `startServer` throws, so that jobs can be released before the time limit.
 
-#### `parseSettings(schema, source)`, `logSettings` and `ConfigError`
+#### `parseSettings(schema, source)`, `logSettings`, `apiPageSettings` and `ConfigError`
 
-`parseSettings` validates `source` (usually `process.env`) against a zod schema and returns the parsed settings. On failure it throws a `ConfigError` that names each bad setting. `logSettings` holds `LOG_LEVEL` (default `info`) and `LOG_FORMAT` (default `json`), to spread into a service's settings schema.
+`parseSettings` validates `source` (usually `process.env`) against a zod schema and returns the parsed settings. On failure it throws a `ConfigError` that names each bad setting. `logSettings` holds `LOG_LEVEL` (default `info`) and `LOG_FORMAT` (default `json`), and `apiPageSettings` holds `API_PAGE_ENABLED` (a boolean such as `true` or `false`, default `false`), each to spread into a service's settings schema. A service passes `API_PAGE_ENABLED` to `createServiceApp` to serve its API page.
 
 #### `Clock` and `systemClock`
 
@@ -32,13 +32,15 @@ After a signal, it exits with 0 when nothing is left running, or 1 if the worker
 
 Returns the `application/problem+json` responses, with the schema of `ProblemDetails`, for the statuses a route can answer with an error: `...problemResponses(400, 404)` in a route's `responses`. They describe the route in the OpenAPI document; the client's error types come from `WithProblemDetails`.
 
-#### `createServiceApp({ db?, worker? })`
+#### `createServiceApp({ db?, worker?, apiPage? })`
 
 Returns the `createApiApp()` app every service's `createApp(deps)` starts from, and chains its routers onto. It installs, in this order:
 
 - **request logging:** one `"request completed"` line per request, with `method`, `route` (the matched route pattern, left out when nothing matched), `status` and `durationMs`. It's at `info`, or at `debug` for the health endpoints. Each request also gets its own scope for `annotate`, and when a route matched, its server span is named `<METHOD> <route>` and given `http.route`.
 - **the health endpoints:** `GET /health/live`, which always answers `{ status: "live" }`, and `GET /health/ready`. Readiness checks only the service's own database and job worker, when they are passed: it answers `503 { status: "not-ready" }` when `select 1` fails or the worker isn't running, and `{ status: "ready" }` otherwise.
 - **the error handler:** every error a route throws becomes RFC 9457 problem details, sent as `application/problem+json`. A domain error answers its category's status and is logged at `debug`; a request validation failure answers 400; anything else answers a generic 500 and is logged at `error`. How handlers use it is in the [error handling](../../docs/patterns/error-handling.md) pattern.
+
+With `apiPage: { enabled: true, title }`, it also serves `GET /openapi.json`, the app's OpenAPI 3.1 document titled `title`, generated on each request so it lists the routes chained on later; `GET /docs`, a [Scalar](https://scalar.com/) API page that loads it; and `GET /docs/scalar.js`, Scalar's bundle from the installed `@scalar/api-reference` package. The page loads nothing from another origin, and Scalar's telemetry is off. Without `apiPage`, or with `enabled: false`, none of the three exists. They're left out of the app's type, so the RPC client never sees them. A service passes `enabled` from its `API_PAGE_ENABLED` setting (`apiPageSettings`); why it's behind a flag is in [Serve a Scalar API page only when a config flag is on](../../docs/adr/0072-serve-a-scalar-api-page-behind-a-config-flag.md).
 
 Why every service starts from it is in [Build every service's app from one runtime factory](../../docs/adr/0049-build-every-services-app-from-one-runtime-factory.md).
 

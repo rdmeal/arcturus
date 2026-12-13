@@ -19,7 +19,11 @@ export type TaskDeps = Omit<Deps, "worker">;
 
 // oxlint-disable-next-line typescript/explicit-module-boundary-types -- a Hono app's type is its routes, inferred so the RPC client follows them
 export const createApp = (deps: Deps) => {
-  return createServiceApp({ db: deps.db, worker: deps.worker })
+  return createServiceApp({
+    db: deps.db,
+    worker: deps.worker,
+    apiPage: { ...deps.config.apiPage, title: "Example service" },
+  })
     .route("/messaging", messagingRouter(deps))
     .route("/inbox", inboxRouter(deps));
 };

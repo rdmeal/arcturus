@@ -28,7 +28,7 @@ Every service builds its dependencies by hand in one place, at startup, and pass
 5. Find the env files from the service's package folder (`import.meta.dirname`), never from `process.cwd()`. A missing file is skipped. Never check `NODE_ENV` to decide whether to load them.
 6. Every service with settings commits a `.env.development` holding every value it needs to run locally, so it starts straight after a clone. Personal overrides go in a git-ignored `.env` in the same folder.
 7. Required settings have no defaults in the schema. Local values, such as the tournament runner's path to the example operator config, go in `.env.development`, so a deployment that forgets a setting fails at startup instead of running with a local value.
-8. An optional setting may have a default in the schema only when that value is right in every deployment, so forgetting it does no harm. `LOG_LEVEL` defaults to `info` and `LOG_FORMAT` to `json`. A service's `.env.development` sets `LOG_FORMAT=pretty`.
+8. An optional setting may have a default in the schema only when that value is right in every deployment, so forgetting it does no harm. `LOG_LEVEL` defaults to `info` and `LOG_FORMAT` to `json`. A service's `.env.development` sets `LOG_FORMAT=pretty`. A service spreads `apiPageSettings` from `service-runtime` into its schema as it does `logSettings`. Its `API_PAGE_ENABLED` defaults to `false`, because a deployed service exposes no API page, and `.env.development` sets it to `true` ([ADR 0072](../adr/0072-serve-a-scalar-api-page-behind-a-config-flag.md)). The config then carries `apiPage: { enabled }`, which `createApp` passes to `createServiceApp` with the service's name as `title`.
 9. Secrets come from environment variables or mounted files. Never put one in a config file or in `.env.development`, whose values are committed.
 10. A service's local port is allocated in the ports table in [Local development](../develop/local-development.md). The port in `.env.development` has a comment linking to that table.
 
@@ -43,8 +43,8 @@ Every service builds its dependencies by hand in one place, at startup, and pass
 ### Lifecycle and health
 
 16. The HTTP server and the job worker run in the same process, started from the same `main.ts`.
-17. Lifecycle comes from `packages/service-runtime`: starting the server, graceful shutdown on SIGTERM and SIGINT (stop accepting connections, drain requests in flight while the worker stops, giving its jobs a grace period and then releasing any still running, end the pool, then flush and shut down telemetry, giving it at most 2 seconds so a collector that is down can't hold the shutdown up, all within a hard timeout), and the health endpoints, mounted by `createServiceApp()`. Services don't write their own. `service-runtime` doesn't load config; each service owns its schema.
-18. Every service exposes `/health/live`, which checks nothing and answers if the process is up, and `/health/ready`, which checks only the service's own database and worker. Neither checks other services, so one service going down never marks the others unready. Neither is exposed through the reverse proxy.
+17. Lifecycle comes from `packages/service-runtime`: starting the server, graceful shutdown on SIGTERM and SIGINT (stop accepting connections, drain requests in flight while the worker stops, giving its jobs a grace period and then releasing any still running, end the pool, then flush and shut down telemetry, giving it at most 2 seconds so a collector that is down can't hold the shutdown up, all within a hard timeout), and the health endpoints, mounted by `createServiceApp()`. Services don't write their own. With the API page flag on, it also serves `GET /openapi.json` (the OpenAPI document, built on each request so it lists every route chained on later), `GET /docs` (the Scalar page) and `GET /docs/scalar.js` (Scalar's bundle from the installed package); with it off all three answer `404`. They are registered unchained, so they stay out of `AppType`, and the `/health/*` routes are in the document. Each service's API test asserts `expect(undocumentedRoutes(app)).toStrictEqual([])`, with `undocumentedRoutes` from `service-testing`, which fails when a route is mounted on a plain Hono app and so missing from the document. The details are in the [`service-runtime` README](../../packages/service-runtime/README.md). `service-runtime` doesn't load config; each service owns its schema.
+18. Every service exposes `/health/live`, which checks nothing and answers if the process is up, and `/health/ready`, which checks only the service's own database and worker. Neither checks other services, so one service going down never marks the others unready. Neither is exposed through the reverse proxy. Both are real routes, so they appear in the OpenAPI document.
 19. A service without a database (most agent services) uses only the server, shutdown and health parts of `service-runtime`. Its readiness then checks nothing.
 20. A service with a database but no tasks has no `src/tasks.ts` and starts no worker: `createTaskList` takes only a non-empty list, and `startWorker` only a task list that `createTaskList` built ([Background jobs](./background-job.md) rule 4). Its `main.ts` passes no worker to `createServiceApp` or `startServer`, so its readiness checks only its database.
 
@@ -56,11 +56,13 @@ Every service builds its dependencies by hand in one place, at startup, and pass
 
 The example service, which is temporary:
 
-- `services/example/src/config.ts`, `parseConfig` and `loadConfig`: the schema with `logSettings`, `DATABASE_URL` and `DELIVERY_URL`, the frozen camelCase config, and the env files loaded from the package folder into a plain object.
-- `services/example/src/app.ts`, `Deps` and `createApp`: `Deps` with the config, the database, the clock, the inbox client and the worker, `TaskDeps`, which leaves out the worker because it can't start before its tasks exist, the app started from `createServiceApp({ db, worker })` with the `messaging` and `inbox` routers chained on, and `AppType`.
+- `services/example/src/config.ts`, `parseConfig` and `loadConfig`: the schema with `logSettings`, `apiPageSettings`, `DATABASE_URL` and `DELIVERY_URL`, the frozen camelCase config, and the env files loaded from the package folder into a plain object.
+- `services/example/src/app.ts`, `Deps` and `createApp`: `Deps` with the config, the database, the clock, the inbox client and the worker, `TaskDeps`, which leaves out the worker because it can't start before its tasks exist, the app started from `createServiceApp({ db, worker, apiPage })`, whose API page takes the service's name as its title, with the `messaging` and `inbox` routers chained on, and `AppType`.
 - `services/example/src/main.ts`: `loadConfig()`, `configureLog`, `createDatabase`, `systemClock`, the inbox client, `startWorker` with the task list, `startServer` given the worker to stop and the pool to close through `onClose`, and a `ConfigError` logged as fatal.
+- `services/example/src/api-page.test.ts`: the `undocumentedRoutes` guard, and the document and page served with the flag on.
 - `services/example/package.json`: the `dev` and `start` scripts with the telemetry `--import`.
 - `packages/service-runtime/src/telemetry/telemetry.ts`: the telemetry entry point, which takes the service's name and version from its `package.json` (rule 21).
+- `packages/service-runtime/src/app/api-page.ts`: the document, page and bundle routes behind the flag.
 - `packages/service-runtime/src/server.ts`, `startServer`: the shutdown order, with telemetry flushed last (rule 17).
 
 ## Related
@@ -69,6 +71,7 @@ The example service, which is temporary:
 - [Build every service's app from one runtime factory](../adr/0049-build-every-services-app-from-one-runtime-factory.md)
 - [Load configuration only in each service's config module](../adr/0031-load-configuration-only-in-each-services-config-module.md)
 - [Start OpenTelemetry from service-runtime with Node's --import](../adr/0041-start-opentelemetry-from-service-runtime-with-import.md)
+- [Serve a Scalar API page only when a config flag is on](../adr/0072-serve-a-scalar-api-page-behind-a-config-flag.md)
 - [Log with pino, to stdout and OTLP](../adr/0039-log-with-pino-to-stdout-and-otlp.md)
 - [Code principles](../develop/code-principles.md): rules 11 (configuration enters at the top) and 12 (don't over-configure).
 - [Observability](./observability.md)

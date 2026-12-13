@@ -44,6 +44,10 @@ Every service sends its traces and logs to otel-lgtm, which Compose runs with th
 
 Services run normally while otel-lgtm is down, and their logs still go to the terminal. Anything sent while it's down is lost. How code logs and adds spans is in the [observability](../patterns/observability.md) pattern.
 
+## API pages
+
+Every service serves an API page, where you can see each endpoint with its schemas and send requests to it. Open `http://localhost:<port>/docs`, with the service's port from [the ports table](#ports), such as `http://localhost:3900/docs` for the example service. Its OpenAPI document is at `/openapi.json` on the same port. Both exist only because the service's `.env.development` sets `API_PAGE_ENABLED=true`; set it to `false` in your `.env` to turn them off. Why deployed services don't serve them is in [Serve a Scalar API page only when a config flag is on](../adr/0072-serve-a-scalar-api-page-behind-a-config-flag.md), and what the page serves is in the [`service-runtime` README](../../packages/service-runtime/README.md).
+
 ## Configuration
 
 Each service reads its settings from its own folder: a committed `.env.development` with every value it needs locally, and an optional `.env`, which git ignores, for your own overrides. Real environment variables win over both. Nothing in `.env.development` is a secret. How a service loads them is in the [Service composition root](../patterns/service-composition-root.md) pattern.

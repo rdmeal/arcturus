@@ -23,10 +23,13 @@ addMissingPeerTypes: true
 # through dockerode, and aren't needed because Testcontainers uses the local
 # Docker socket: ssh2's optional native crypto and cpu-features serve only
 # Docker over SSH, and protobufjs's postinstall only checks versions.
+# vue-demi comes with @scalar/api-reference, whose prebuilt browser bundle is
+# all that's served, so its postinstall (switching Vue 2 and 3 shims) isn't needed.
 allowBuilds:
   cpu-features: false
   protobufjs: false
   ssh2: false
+  vue-demi: false
 
 overrides:
   # graphile-config (through graphile-worker) lists @types/node ^22 as a runtime

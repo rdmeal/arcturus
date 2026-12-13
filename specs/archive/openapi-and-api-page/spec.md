@@ -1,6 +1,6 @@
 ---
 type: spec
-status: in-progress
+status: done
 scopes: [arcturus]
 created: 2026-12-12
 ---
@@ -66,11 +66,6 @@ Response type-checking can't be shown through HTTP. The spike proves it with a t
 
 ## Open questions
 
-These were left open when the generator was chosen. They are small and easy to reverse, so they're settled when the work is planned:
-
-- Does `/health/*` appear in the document?
-- What are the paths of the document and the page, such as `/openapi.json` and `/docs`?
-- Do those two routes appear in the service's RPC `AppType`?
-- What is the config flag called, and is it a shared setting from `service-runtime`, as the log settings are?
+The questions left open when the generator was chosen (`/health/*`, the paths, `AppType` and the config flag) are settled in the [service composition root pattern](../../../docs/patterns/service-composition-root.md).
 
 The question whether routes declare shared problem-details responses is settled in [vertical-slice rule 8](../../../docs/patterns/vertical-slice.md): they spread `problemResponses` from `service-runtime`.

@@ -1,6 +1,6 @@
 import { join } from "node:path";
 
-import { logSettings, parseSettings } from "@arcturus/service-runtime";
+import { apiPageSettings, logSettings, parseSettings } from "@arcturus/service-runtime";
 import { config as loadEnvFiles } from "dotenv";
 import { z } from "zod";
 
@@ -11,6 +11,7 @@ const schema = z.object({
   DATABASE_URL: z.url(),
   DELIVERY_URL: z.url(),
   ...logSettings,
+  ...apiPageSettings,
 });
 
 type Settings = z.output<typeof schema>;
@@ -20,6 +21,7 @@ export interface Config {
   readonly database: Readonly<{ connectionString: string }>;
   readonly delivery: Readonly<{ url: string }>;
   readonly log: Readonly<{ level: Settings["LOG_LEVEL"]; format: Settings["LOG_FORMAT"] }>;
+  readonly apiPage: Readonly<{ enabled: boolean }>;
 }
 
 export const parseConfig = (source: Record<string, string | undefined>): Config => {
@@ -29,6 +31,7 @@ export const parseConfig = (source: Record<string, string | undefined>): Config 
     database: Object.freeze({ connectionString: settings.DATABASE_URL }),
     delivery: Object.freeze({ url: settings.DELIVERY_URL }),
     log: Object.freeze({ level: settings.LOG_LEVEL, format: settings.LOG_FORMAT }),
+    apiPage: Object.freeze({ enabled: settings.API_PAGE_ENABLED }),
   });
 };
 

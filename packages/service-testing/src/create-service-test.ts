@@ -65,7 +65,8 @@ export const createServiceTest = <TConfig, TDeps, TApp extends AnyHono>(options:
       .extend("deps", ({ config, db, clock, worker }) =>
         options.createDeps({ config, db: databaseOf(db), clock, worker }),
       )
-      .extend("client", ({ deps }) => testClient(options.createApp(deps)))
+      .extend("app", ({ deps }) => options.createApp(deps))
+      .extend("client", ({ app }) => testClient(app))
       .extend("runJobs", ({ deps, db }) => (runOptions?: RunJobsOptions): Promise<void> => {
         const connectionString = connectionStrings.get(db);
         if (connectionString === undefined || options.createTaskList === undefined) {
